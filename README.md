@@ -86,6 +86,9 @@ Liora doesn't update itself yet. To update, download the new version
 from this repository. Your data stays where it is, and a database is backed up
 before a new version changes it.
 
+**Releases** come out irregularly. Liora is a side project, and as my commit history shows, I mostly
+work on it when I'm off regular work and when my life allows it. Feel free to fill the gap. 🙂
+
 ## Your data
 
 Liora keeps everything on your computer:
