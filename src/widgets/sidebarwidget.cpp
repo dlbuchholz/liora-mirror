@@ -480,14 +480,19 @@ void SidebarWidget::loadAccounts() {
             emit accountRequested(accountId);
         });
         item->setContextMenuPolicy(Qt::CustomContextMenu);
-        connect(item, &QWidget::customContextMenuRequested, this, [this, item, accountId](const QPoint& position) {
+        const QString name = account.getName();
+        connect(item, &QWidget::customContextMenuRequested, this, [this, item, accountId, name](const QPoint& position) {
             QMenu menu(this);
+            menu.setObjectName("accountMenu");
+            Theme::addMenuHeading(&menu, name);
             menu.addAction(tr("Show transactions"), this, [this, accountId]() { emit accountRequested(accountId); });
             menu.addAction(tr("Correct balance…"), this, [this, accountId]() { emit correctBalanceRequested(accountId); });
             menu.addAction(tr("Enter balances…"), this, [this, accountId]() { emit enterBalancesRequested(accountId); });
             menu.addSeparator();
             menu.addAction(tr("Edit account…"), this, [this, accountId]() { emit editAccountRequested(accountId); });
-            menu.addAction(tr("Delete account…"), this, [this, accountId]() { emit deleteAccountRequested(accountId); });
+            Theme::makeDanger(&menu, menu.addAction(tr("Delete account…"), this, [this, accountId]() {
+                emit deleteAccountRequested(accountId);
+            }));
             menu.exec(item->mapToGlobal(position));
         });
     }

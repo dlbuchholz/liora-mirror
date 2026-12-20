@@ -21,6 +21,11 @@
 #include <QStyleFactory>
 #include <QPalette>
 #include <QPushButton>
+#include <QMenu>
+#include <QPainter>
+#include <QStyledItemDelegate>
+#include <QWidgetAction>
+#include <algorithm>
 #include "icons.h"
 
 class Theme {
@@ -166,6 +171,28 @@ public:
         button->setCursor(Qt::PointingHandCursor);
     }
 
+    // A small grey line in a menu saying what it's about, or naming the items below it; not an item
+    static QWidgetAction* addMenuHeading(QMenu* menu, const QString& text) {
+        auto* label = new QLabel(text, menu);
+        label->setObjectName("menuHeading");
+        label->setTextFormat(Qt::PlainText);
+        QFont small = label->font();
+        small.setPointSizeF(small.pointSizeF() * 0.9);
+        label->setFont(small);
+        auto* heading = new QWidgetAction(menu);
+        heading->setDefaultWidget(label);
+        heading->setEnabled(false);                  // Skipped by the keyboard, and clicking it does nothing
+        menu->addAction(heading);
+        return heading;
+    }
+
+    // Red text for an item that deletes something. A style sheet can only tell one item of a menu
+    // apart from the others by its state, so this uses the menu's default item, which menus here
+    // don't otherwise have: one per menu.
+    static void makeDanger(QMenu* menu, QAction* action) {
+        menu->setDefaultAction(action);
+    }
+
     // Makes a frame, list or scroll area one of the app's cards: rounded, with the hairline and the
     // card's surface (Theme::controlStyleSheet). A scroll area's own background stays out of the
     // way, so it doesn't paint over the rounded corners.
@@ -231,6 +258,7 @@ public:
         const QString arrowDown = Icons::file("chevron-down", c.textMuted, 12);
         const QString tick = Icons::file("check", c.onAccent, 12);
         const QString menuTick = Icons::file("check", c.textPrimary, 14);
+        const QString chevron = Icons::file("chevron-right", c.textMuted, 14);
         const QString onAccent = rgba(c.onAccent);
         const QString accentHover = rgba(dark ? QColor(60, 145, 230) : QColor(30, 115, 200));
         const auto accentAlpha = [&c, &rgba](int alpha) {
@@ -260,7 +288,12 @@ QTextEdit:hover, QPlainTextEdit:hover { border-color: BORDERHOVER; }
 QTextEdit:focus, QPlainTextEdit:focus { border-color: ACCENT; }
 QComboBox::drop-down, QDateEdit::drop-down { border: none; width: 26px; }
 QComboBox::down-arrow, QDateEdit::down-arrow { image: url(@arrow@); width: 14px; height: 14px; }
-QComboBox QAbstractItemView { background-color: POPUP; color: TEXT; border: 1px solid BORDER; outline: 0; padding: 4px; selection-background-color: HOVER; selection-color: TEXT; }
+QComboBox QAbstractItemView { background-color: POPUP; color: TEXT; border: 1px solid BORDER; border-radius: 10px; outline: 0; padding: 7px; margin-top: 4px; selection-background-color: HOVER; selection-color: TEXT; }
+QComboBox QAbstractItemView::item { padding: 5px 10px; border-radius: 6px; min-height: 18px; }
+QComboBox QAbstractItemView::item:selected, QComboBox QAbstractItemView::item:hover { background-color: HOVER; color: TEXT; }
+QComboBox QAbstractItemView::item:disabled { color: SECONDARY; background: transparent; }
+QComboBox { combobox-popup: 0; }
+QComboBoxPrivateContainer { background: transparent; border: none; }
 QAbstractSpinBox { padding-right: 22px; max-height: 30px; }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { border: none; background: transparent; width: 20px; subcontrol-origin: border; }
 QAbstractSpinBox::up-button { subcontrol-position: top right; margin: 3px 2px 0 0; }
@@ -278,13 +311,17 @@ QCheckBox::indicator:checked { background-color: ACCENT; border-color: ACCENT; i
 QRadioButton::indicator:checked { background-color: ONACCENT; border: 5px solid ACCENT; width: 8px; height: 8px; }
 QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { background-color: TRACK; border-color: DIVIDER; }
 
-QMenu { background-color: POPUP; color: TEXT; border: 1px solid BORDER; padding: 4px; }
-QMenu::item { padding: 6px 24px 6px 26px; border-radius: 6px; background: transparent; }
+QMenu { background-color: POPUP; color: TEXT; border: 1px solid BORDER; border-radius: 10px; padding: 7px; }
+QMenu::item { padding: 5px 24px 5px 10px; border-radius: 6px; background: transparent; }
+QMenu[checks="true"]::item { padding-left: 28px; }
 QMenu::item:selected { background-color: HOVER; }
 QMenu::item:disabled { color: DISABLED; }
-QMenu::separator { height: 1px; background-color: DIVIDER; margin: 4px 6px; }
-QMenu::indicator { width: 14px; height: 14px; left: 6px; }
+QMenu::item:default { color: DANGER; font-weight: normal; }
+QMenu::separator { height: 1px; background-color: DIVIDER; margin: 5px 4px; }
+QMenu::indicator { width: 14px; height: 14px; left: 8px; }
 QMenu::indicator:checked { image: url(@menutick@); }
+QMenu::right-arrow { image: url(@chevron@); width: 14px; height: 14px; right: 6px; }
+QMenu QLabel#menuHeading { color: SECONDARY; background: transparent; padding: 2px 10px 4px 10px; }
 
 QToolButton[chip="true"] { background-color: FIELD; color: TEXT; border: 1px solid BORDER; border-radius: 8px; padding: 0 10px; }
 QToolButton[chip="true"]:hover { border-color: BORDERHOVER; }
@@ -364,6 +401,7 @@ QScrollBar::add-page, QScrollBar::sub-page { background: none; }
             {"RADIUS", QString::number(cardRadius)},
             // Icon files last, by names in lower case: a random folder name could hold a name above
             {"@arrow@", arrow}, {"@up@", arrowUp}, {"@down@", arrowDown}, {"@tick@", tick}, {"@menutick@", menuTick},
+            {"@chevron@", chevron},
         };
         for (const auto& [name, value] : values) {
             sheet.replace(name, value);
@@ -412,6 +450,9 @@ private:
                             + controlStyleSheet());
         static FieldTweaks tweaks;                   // Once for the app, whichever theme comes first
         qApp->installEventFilter(&tweaks);           // Installing it again changes nothing
+        // A drop-down list rolls out as a copy in a window that can't be see-through: black
+        // where its corners are round, until the list itself appears
+        QApplication::setEffectEnabled(Qt::UI_AnimateCombo, false);
     }
 
     // What the style sheet can't say, done as each widget is set up:
@@ -447,8 +488,72 @@ private:
             return false;
         }
 
+        // Whether a menu has items with a tick, which need room on the left for it
+        static bool hasChecks(const QMenu* menu) {
+            const QList<QAction*> actions = menu->actions();
+            return std::any_of(actions.begin(), actions.end(), [](const QAction* action) { return action->isCheckable(); });
+        }
+
+        // Draws a drop-down list's rows from the style sheet (rounded, hover), and its separators as a thin line
+        class ListDelegate : public QStyledItemDelegate {
+        public:
+            using QStyledItemDelegate::QStyledItemDelegate;
+            static bool isSeparator(const QModelIndex& index) {
+                return index.data(Qt::AccessibleDescriptionRole).toString() == QLatin1String("separator");
+            }
+            void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override {
+                if (!isSeparator(index)) {
+                    QStyledItemDelegate::paint(painter, option, index);
+                    return;
+                }
+                QColor line = option.palette.color(QPalette::Text);
+                line.setAlpha(28);
+                const int y = option.rect.center().y();
+                painter->fillRect(QRect(option.rect.left() + 4, y, option.rect.width() - 8, 1), line);
+            }
+            QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override {
+                if (isSeparator(index)) return QSize(0, 11);
+                return QStyledItemDelegate::sizeHint(option, index);
+            }
+        };
+
+        // A drop-down list's window: see-through without the system's frame, so the list's corners are round
+        static bool isListWindow(const QObject* object) {
+            return object->inherits("QComboBoxPrivateContainer");
+        }
+
     protected:
         bool eventFilter(QObject* watched, QEvent* event) override {
+            if (event->type() == QEvent::Polish) {
+                if (auto* combo = qobject_cast<QComboBox*>(watched)) {
+                    if (!dynamic_cast<ListDelegate*>(combo->itemDelegate())) combo->setItemDelegate(new ListDelegate(combo));
+                } else if (isListWindow(watched)) {
+                    auto* window = static_cast<QWidget*>(watched);
+                    window->setAttribute(Qt::WA_TranslucentBackground);
+                    window->setWindowFlags(window->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+                }
+            }
+            if (auto* menu = qobject_cast<QMenu*>(watched)) {
+                if (event->type() == QEvent::Polish) {
+                    // Before its window exists: round corners need a see-through window without
+                    // the system's frame and square shadow
+                    menu->setAttribute(Qt::WA_TranslucentBackground);
+                    menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+                }
+                const QEvent::Type type = event->type();
+                if (type == QEvent::Polish || type == QEvent::ActionAdded || type == QEvent::ActionRemoved
+                    || type == QEvent::ActionChanged) {
+                    const bool checks = hasChecks(menu);
+                    if (menu->property("checks").toBool() != checks) {
+                        menu->setProperty("checks", checks);
+                        if (type != QEvent::Polish) {        // Already styled: again, with the new padding
+                            menu->style()->unpolish(menu);
+                            menu->style()->polish(menu);
+                        }
+                    }
+                }
+                return false;
+            }
             if (event->type() != QEvent::Polish) return false;
             if (qobject_cast<QSpinBox*>(watched) || qobject_cast<QDoubleSpinBox*>(watched)) {
                 if (auto* edit = watched->findChild<QLineEdit*>()) edit->setTextMargins(FieldInset, 0, 0, 0);

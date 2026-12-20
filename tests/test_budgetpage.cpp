@@ -254,11 +254,16 @@ private slots:
             if (!menu) return;
             const QList<QAction*> actions = menu->actions();
             menu->close();                               // First, so a failing check can't leave it open
-            for (QAction* action : actions) entries << action->text();
-            if (!actions.isEmpty()) actions.first()->trigger();
+            for (QAction* action : actions) {
+                // The heading names the category
+                auto* heading = qobject_cast<QWidgetAction*>(action);
+                auto* label = heading ? qobject_cast<QLabel*>(heading->defaultWidget()) : nullptr;
+                entries << (label ? "heading: " + label->text() : action->text());
+            }
+            if (actions.size() > 1) actions.at(1)->trigger();
         });
         emit row(page, "Groceries")->customContextMenuRequested(QPoint(4, 4));
-        QCOMPARE(entries, (QStringList{"Show 2 transactions", "Edit budget…"}));
+        QCOMPARE(entries, (QStringList{"heading: Groceries", "Show 2 transactions", "Edit budget…"}));
         QCOMPARE(requested.size(), 2);
         QCOMPARE(lastRequest(), std::tuple(groceries, thisMonth, lastDay));
 
@@ -291,7 +296,7 @@ private slots:
             auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
             if (!menu) return;
             menu->close();
-            showEnabled = menu->actions().first()->isEnabled();
+            showEnabled = menu->actions().at(1)->isEnabled();          // After the heading
         });
         emit row(page, "Rent")->customContextMenuRequested(QPoint(4, 4));
         QVERIFY(!showEnabled);

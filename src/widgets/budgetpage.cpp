@@ -452,8 +452,11 @@ void BudgetPage::reload() {
         });
         row->setContextMenuPolicy(Qt::CustomContextMenu);
         const int count = budget.transactionCount;
-        connect(row, &QWidget::customContextMenuRequested, this, [this, row, categoryId, count](const QPoint& position) {
+        const QString name = budget.categoryName;
+        connect(row, &QWidget::customContextMenuRequested, this, [this, row, categoryId, count, name](const QPoint& position) {
             QMenu menu(this);
+            menu.setObjectName("budgetMenu");
+            Theme::addMenuHeading(&menu, name);
             QAction* show = menu.addAction(tr("Show %1").arg(countText(count)), this,
                                            [this, categoryId]() { showTransactions(categoryId); });
             show->setEnabled(count > 0);

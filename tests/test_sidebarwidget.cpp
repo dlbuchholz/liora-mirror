@@ -276,6 +276,22 @@ private slots:
         QCOMPARE(edit.count(), 1);
         QCOMPARE(remove.count(), 1);
         QCOMPARE(remove[0][0].toInt(), account);
+
+        // Headed by the account's name, and deleting it is red
+        QString heading;
+        QString danger;
+        QTimer::singleShot(0, qApp, [&heading, &danger]() {
+            auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+            if (!menu) return;
+            menu->close();
+            if (auto* first = qobject_cast<QWidgetAction*>(menu->actions().first())) {
+                heading = qobject_cast<QLabel*>(first->defaultWidget())->text();
+            }
+            if (menu->defaultAction()) danger = menu->defaultAction()->text();
+        });
+        emit row->customContextMenuRequested(QPoint(2, 2));
+        QCOMPARE(heading, AccountDAO().getAccountById(account).getName());
+        QCOMPARE(danger, QString("Delete account…"));
     }
 
     void theUserMenuSwitchesUser() {

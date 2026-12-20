@@ -895,6 +895,13 @@ void TransactionsPage::showContextMenu(const QPoint& position) {
     }
 
     QMenu menu(this);
+    menu.setObjectName("transactionMenu");
+    // What it's for: the payee, or how many when it's for a selection
+    const QString about = chosen.size() > 1 ? AppLocale::count(int(chosen.size()), tr("%1 transaction"), tr("%1 transactions"))
+                                            : QFontMetrics(menu.font()).elidedText(transaction->getPayee(), Qt::ElideRight, 280);
+    if (!about.isEmpty()) {
+        Theme::addMenuHeading(&menu, about);
+    }
     menu.addAction(tr("Open"), this, [this, index]() { openEditor(index); });
     const QString createText = chosen.size() == 1 ? tr("Create rule from this…")
                                                   : tr("Create rule from these %1…").arg(chosen.size());

@@ -332,7 +332,7 @@ void StartWindow::updateDatabaseButton() {
 
 void StartWindow::rebuildDatabaseMenu() {
     databaseMenu->clear();
-    databaseMenu->addSection(tr("Recent databases"));
+    Theme::addMenuHeading(databaseMenu, tr("Recent databases"));
     const QString current = DatabaseSession::currentDatabasePath();
     for (const QString& path : Settings::instance().getRecentDatabases()) {
         if (!QFileInfo::exists(path)) {

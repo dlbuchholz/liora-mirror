@@ -1601,6 +1601,7 @@ private slots:
         const int first = addExpense("REWE Markt", 100);
         const int second = addExpense("REWE City", 200);
         const int other = addExpense("Kiosk", 300);
+        const int nameless = addExpense("", 400);
         TransactionsPage page;
         page.setUserId(1);
         showOnScreen(page);
@@ -1616,6 +1617,21 @@ private slots:
         rightClick(page, rowOf(page, other), [](QMenu* menu) { entry(menu, "Create rule from this…")->trigger(); });
         QCOMPARE(examples.size(), 1);
         QCOMPARE(examples.first().getTransactionId(), other);
+
+        // Headed by the payee, or by how many it's for
+        const auto heading = [](QMenu* menu) {
+            auto* first = qobject_cast<QWidgetAction*>(menu->actions().first());
+            return first ? qobject_cast<QLabel*>(first->defaultWidget())->text() : QString();
+        };
+        QString shown;
+        rightClick(page, rowOf(page, other), [&](QMenu* menu) { shown = heading(menu); });
+        QCOMPARE(shown, QString("Kiosk"));
+        rightClick(page, rowOf(page, first), [&](QMenu* menu) { shown = heading(menu); });
+        QCOMPARE(shown, QString("2 transactions"));
+        int items = 0;
+        rightClick(page, rowOf(page, nameless), [&](QMenu* menu) { shown = heading(menu); items = int(menu->actions().size()); });
+        QCOMPARE(shown, QString());                                  // Nothing to say: no heading
+        QCOMPARE(items, 3);                                          // Open, create rule, add to rule
 
         rightClick(page, rowOf(page, first), [](QMenu* menu) { entry(menu, "Create rule from these 2…")->trigger(); });
         QCOMPARE(examples.size(), 2);

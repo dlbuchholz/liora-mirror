@@ -129,6 +129,20 @@ private slots:
         QVERIFY(!Settings::instance().getRecentDatabases().contains(gone));
         QVERIFY(menuEntry(menu, "Open database file…"));
         QVERIFY(menuEntry(menu, "New database…"));
+
+        // Under a heading, once however often it opens
+        databaseMenu(window);
+        const auto headings = [menu]() {
+            QStringList texts;
+            for (QAction* action : menu->actions()) {
+                if (auto* heading = qobject_cast<QWidgetAction*>(action)) {
+                    texts << qobject_cast<QLabel*>(heading->defaultWidget())->text();
+                }
+            }
+            return texts;
+        };
+        QCOMPARE(headings(), QStringList{"Recent databases"});
+        QVERIFY(qobject_cast<QWidgetAction*>(menu->actions().first()));
     }
 
     void choosingTheOpenDatabaseChangesNothing() {
