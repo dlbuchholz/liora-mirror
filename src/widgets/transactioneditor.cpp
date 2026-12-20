@@ -15,6 +15,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStandardItemModel>
 #include <QStringListModel>
 #include <QTextEdit>
 #include <QToolButton>
@@ -422,11 +423,29 @@ void TransactionEditor::populateCategories(int selectedCategoryId) {
     // Offer the categories matching the transaction type, plus "no category"
     categoryCombo->clear();
     categoryCombo->addItem(tr("(No category)"), NO_CATEGORY);
+    // Income in a spending category is money coming back (a refund, a reimbursement): it lowers
+    // that category's spending. For an income, those come after the income categories.
+    const bool income = currentType() == "income";
+    const auto isMoneyBack = [income](const Category& category) {
+        return income && category.getType() == "expense" && !isUncountedCategory(category.getName());
+    };
     for (const Category& category : categories) {
         // Balance adjustments and transfers go either way, so they're offered for both types
-        if (category.getType() == currentType() || category.getCategoryId() == selectedCategoryId
-            || isUncountedCategory(category.getName())) {
+        if (!isMoneyBack(category) && (category.getType() == currentType() || category.getCategoryId() == selectedCategoryId
+                                       || isUncountedCategory(category.getName()))) {
             categoryCombo->addItem(category.getDisplayName(), category.getCategoryId());
+        }
+    }
+    if (std::any_of(categories.cbegin(), categories.cend(), isMoneyBack)) {
+        categoryCombo->insertSeparator(categoryCombo->count());
+        categoryCombo->addItem(tr("Money back"));
+        auto* model = qobject_cast<QStandardItemModel*>(categoryCombo->model());
+        QStandardItem* heading = model->item(categoryCombo->count() - 1);
+        heading->setFlags(Qt::NoItemFlags);              // A heading, not a choice
+        heading->setToolTip(tr("Money back for something you spent, like a refund or a reimbursement: "
+                               "it lowers that category's spending"));
+        for (const Category& category : categories) {
+            if (isMoneyBack(category)) categoryCombo->addItem(category.getDisplayName(), category.getCategoryId());
         }
     }
     const int index = categoryCombo->findData(selectedCategoryId);

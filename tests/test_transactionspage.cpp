@@ -1,4 +1,5 @@
 #include <QtTest>
+#include <QStandardItemModel>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFrame>
@@ -1494,13 +1495,72 @@ private slots:
         QCOMPARE(types.size(), 2);
         QCOMPARE(types[0]->text(), QString("Expense"));
         QVERIFY(types[0]->isChecked());
-        for (QPushButton* button : editor->findChildren<QPushButton*>()) {
-            if (button->text() == "Income") {
-                button->click();
-                break;
-            }
+        QCOMPARE(categories->findText("Money back"), -1);               // An expense has no money back
+        QCOMPARE(categories->findText("Salary"), -1);
+        types[1]->click();
+        // Income categories first, then the spending ones as money back
+        const int salary = categories->findText("Salary");
+        const int heading = categories->findText("Money back");
+        const int groceries = categories->findText("Groceries");
+        QVERIFY(salary > 0);
+        QVERIFY2(salary < heading && heading < groceries, qPrintable(QString("%1 %2 %3").arg(salary).arg(heading).arg(groceries)));
+        auto* model = qobject_cast<QStandardItemModel*>(categories->model());
+        QCOMPARE(model->item(heading)->flags(), Qt::NoItemFlags);        // Can't be chosen
+        QVERIFY(model->item(heading - 1)->data(Qt::AccessibleDescriptionRole).toString() == "separator");
+        QCOMPARE(categories->findText("Transfer"), categories->findText("Transfer", Qt::MatchExactly));
+        QVERIFY(categories->findText("Transfer") < heading);              // Goes either way: with the usual ones
+
+        // Chosen, it stays chosen; back to an expense, it's an ordinary category again
+        categories->setCurrentIndex(groceries);
+        types[0]->click();
+        QCOMPARE(categories->currentText(), QString("Groceries"));
+        QCOMPARE(categories->findText("Money back"), -1);
+        types[1]->click();
+        QCOMPARE(categories->currentText(), QString("Groceries"));       // Under Money back again
+        QVERIFY(categories->currentIndex() > categories->findText("Money back"));
+    }
+
+    void moneyBackOnlyWithSpendingCategories() {
+        QSqlQuery query(DatabaseManager::instance().database());
+        // A transfer kept as a spending category: still with the usual ones, it goes either way
+        QVERIFY(query.exec("UPDATE categories SET type = 'expense' WHERE name = 'Transfer'"));
+        {
+            TransactionsPage page;
+            page.setUserId(1);
+            QVERIFY(QMetaObject::invokeMethod(&page, "addTransaction"));
+            auto* editor = page.findChild<TransactionEditor*>();
+            editor->findChild<QFrame*>("typeTrack")->findChildren<QPushButton*>()[1]->click();
+            auto* categories = editor->findChild<QComboBox*>("categoryCombo");
+            QVERIFY(categories->findText("Transfer") < categories->findText("Money back"));
         }
-        QCOMPARE(categories->findText("Groceries"), -1);
+        // No spending categories: no heading with nothing under it
+        QVERIFY(query.exec("DELETE FROM categories WHERE type = 'expense' AND name <> 'Transfer'"));
+        TransactionsPage page;
+        page.setUserId(1);
+        QVERIFY(QMetaObject::invokeMethod(&page, "addTransaction"));
+        auto* editor = page.findChild<TransactionEditor*>();
+        editor->findChild<QFrame*>("typeTrack")->findChildren<QPushButton*>()[1]->click();
+        QCOMPARE(editor->findChild<QComboBox*>("categoryCombo")->findText("Money back"), -1);
+    }
+
+    void moneyBackIsSavedInTheSpendingCategory() {
+        TransactionsPage page;
+        page.setUserId(1);
+        QVERIFY(QMetaObject::invokeMethod(&page, "addTransaction"));
+        auto* editor = page.findChild<TransactionEditor*>();
+        editor->findChild<QFrame*>("typeTrack")->findChildren<QPushButton*>()[1]->click();
+        auto* categories = editor->findChild<QComboBox*>("categoryCombo");
+        categories->setCurrentIndex(categories->findText("Groceries"));
+        const int groceries = categories->currentData().toInt();
+        QVERIFY(groceries > 0);
+        QSignalSpy saved(editor, &TransactionEditor::saveRequested);
+        editor->findChild<QLineEdit*>("payeeEdit")->setText("Employer");
+        editor->findChild<QDoubleSpinBox*>("amountEdit")->setValue(12.5);
+        editor->findChild<QPushButton*>("saveButton")->click();
+        QCOMPARE(saved.count(), 1);
+        const Transaction transaction = saved[0][0].value<Transaction>();
+        QCOMPARE(transaction.getType(), QString("income"));
+        QCOMPARE(transaction.getCategoryId(), groceries);
     }
 
     void aSavedBalanceCorrectionReachesThePage() {
