@@ -53,6 +53,14 @@ struct Contents {
 // What a file holds, if it's a healthy Liora database this version can open. Doesn't change the file.
 std::optional<Contents> inspect(const QString& path, QString* errorMessage = nullptr);
 
+// The newest of the database's automatic backups this version can open, with what it holds: for a
+// database a newer version has updated, the one it saved before
+struct UsableBackup {
+    AutomaticBackup backup;
+    Contents contents;
+};
+std::optional<UsableBackup> newestUsable(const QString& databasePath);
+
 } // namespace Backup
 
 #endif // BACKUP_H

@@ -260,4 +260,13 @@ std::optional<Contents> inspect(const QString& path, QString* errorMessage) {
     return contents;
 }
 
+std::optional<UsableBackup> newestUsable(const QString& databasePath) {
+    for (const AutomaticBackup& backup : automaticBackups(databasePath)) {
+        if (const std::optional<Contents> contents = inspect(backup.path)) {
+            return UsableBackup{backup, *contents};
+        }
+    }
+    return std::nullopt;
+}
+
 } // namespace Backup

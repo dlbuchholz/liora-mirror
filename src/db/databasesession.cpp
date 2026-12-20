@@ -193,4 +193,27 @@ bool create(const QString& path, QString* errorMessage) {
     return switchTo(target, errorMessage);
 }
 
+bool openCopyOf(const QString& backupPath, const QString& databasePath, QString* errorMessage) {
+    if (!Backup::inspect(backupPath, errorMessage)) {
+        return false;
+    }
+    // A name of its own, so an earlier copy stays as it is
+    const QFileInfo database(normalized(databasePath));
+    const QString base = QCoreApplication::translate("DatabaseSession", "%1 (from backup)").arg(database.completeBaseName());
+    QString target = database.dir().filePath(base + ".db");
+    for (int number = 2; QFileInfo::exists(target); ++number) {
+        target = database.dir().filePath(QString("%1 %2.db").arg(base).arg(number));
+    }
+    if (!QFile::copy(backupPath, target)) {
+        if (errorMessage) *errorMessage = QCoreApplication::translate("DatabaseSession", "The backup couldn't be copied.");
+        return false;
+    }
+    QFile::setPermissions(target, QFile::permissions(target) | QFileDevice::WriteOwner);   // Copies keep a read-only flag
+    if (!switchTo(target, errorMessage)) {
+        QFile::remove(target);                           // GCOVR_EXCL_LINE: inspect() checked it can be opened
+        return false;                                    // GCOVR_EXCL_LINE
+    }
+    return true;
+}
+
 } // namespace DatabaseSession

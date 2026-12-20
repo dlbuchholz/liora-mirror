@@ -6,6 +6,9 @@
 #include "db/databasemanager.h"
 #include "db/databasesession.h"
 #include "db/migrationmanager.h"
+#include "dialog/startupdatabasedialog.h"
+#include <QLabel>
+#include <QPushButton>
 #include "settings.h"
 #include "tests/test_db_fixture.h"
 
@@ -146,6 +149,120 @@ private slots:
         QVERIFY(!DatabaseSession::open(newer));
         QCOMPARE(DatabaseSession::currentDatabasePath(), QDir::cleanPath(path + ".second"));
         QVERIFY(DatabaseManager::instance().database().isOpen());
+    }
+
+    void theNewestBackupThisVersionCanOpen() {
+        QVERIFY(!Backup::newestUsable(path));                                 // None yet
+        QVERIFY(Backup::beforeUpdate());                                      // Saved as it is now: usable
+        const QString usable = QDir(Backup::folderFor(path)).filePath(backups().first());
+        QTest::qWait(1100);                                                   // A second later, so it sorts after
+        setAppliedVersion(9999);
+        QVERIFY(Backup::beforeUpdate());                                      // From the future: not usable
+        QCOMPARE(backups().size(), 2);
+        const std::optional<Backup::UsableBackup> found = Backup::newestUsable(path);
+        QVERIFY(found);
+        QCOMPARE(QFileInfo(found->backup.path).canonicalFilePath(), QFileInfo(usable).canonicalFilePath());
+        QCOMPARE(found->contents.users, 0);
+    }
+
+    void aCopyOfABackupOpensBesideTheDatabase() {
+        QSqlQuery query(DatabaseManager::instance().database());
+        QVERIFY(query.exec("INSERT INTO users (username, name) VALUES ('anna', 'Anna')"));
+        QVERIFY(Backup::beforeUpdate());
+        const QString backup = QDir(Backup::folderFor(path)).filePath(backups().first());
+        QFile backupFile(backup);
+        QVERIFY(backupFile.open(QIODevice::ReadOnly));
+        const QByteArray backupBytes = backupFile.readAll();
+        backupFile.close();
+        setAppliedVersion(9999);                                              // The database a newer version left
+
+        QString error;
+        QVERIFY2(DatabaseSession::openCopyOf(backup, path, &error), qPrintable(error));
+        const QString base = QFileInfo(path).completeBaseName();
+        const QString copy = dir.filePath(base + " (from backup).db");
+        QCOMPARE(DatabaseSession::currentDatabasePath(), QDir::cleanPath(copy));
+        QCOMPARE(Settings::instance().getLastDatabase(), QDir::cleanPath(copy));   // Opened next time too
+        QSqlQuery inCopy(DatabaseManager::instance().database());
+        QVERIFY(inCopy.exec("SELECT name FROM users") && inCopy.next());
+        QCOMPARE(inCopy.value(0).toString(), QString("Anna"));                // The backup's data
+        QCOMPARE(versionsIn(path), QList<int>({9999}));                       // Left as it was
+        QFile again(backup);
+        QVERIFY(again.open(QIODevice::ReadOnly));
+        QCOMPARE(again.readAll(), backupBytes);
+        again.close();
+
+        // A second copy doesn't replace the first
+        QVERIFY(DatabaseSession::openCopyOf(backup, path, &error));
+        QCOMPARE(DatabaseSession::currentDatabasePath(), QDir::cleanPath(dir.filePath(base + " (from backup) 2.db")));
+        QVERIFY(QFile::exists(copy));
+
+        // Not a backup this version can open: nothing copied
+        QVERIFY(!DatabaseSession::openCopyOf(path, path, &error));
+        QVERIFY(error.contains("newer version"));
+        QVERIFY(!QFile::exists(dir.filePath(base + " (from backup) 3.db")));
+    }
+
+    void startingUpWithADatabaseThatCantBeOpened() {
+        QVERIFY(Backup::beforeUpdate());
+        setAppliedVersion(9999);
+        const QString other = dir.filePath(QString("other%1.db").arg(databaseCounter));
+        QVERIFY(DatabaseSession::create(other));
+        QVERIFY(DatabaseSession::open(path) == false);
+        DatabaseManager::instance().closeDatabase();
+
+        {
+            StartupDatabaseDialog dialog(path, "Couldn't open it. It was last used with a newer version.");
+            QVERIFY(dialog.findChild<QLabel*>("startupProblem")->text().startsWith("Couldn't open it."));
+            QVERIFY(dialog.findChild<QLabel*>("startupProblem")->text().contains(QFileInfo(path).fileName() + " stays as it is"));
+            auto* status = dialog.findChild<QLabel*>("startupStatus");
+
+            // Cancelled file dialogs change nothing
+            dialog.askDatabaseToOpen = []() { return QString(); };
+            dialog.askDatabaseToCreate = []() { return QString(); };
+            dialog.findChild<QPushButton*>("openOtherDatabase")->click();
+            dialog.findChild<QPushButton*>("createDatabase")->click();
+            QCOMPARE(dialog.result(), 0);
+            QVERIFY(status->isHidden());
+
+            // One that can't be opened either says so, and the choice stays
+            dialog.askDatabaseToOpen = [this]() { return path; };
+            dialog.findChild<QPushButton*>("openOtherDatabase")->click();
+            QCOMPARE(dialog.result(), 0);
+            QVERIFY(!status->isHidden());
+            QVERIFY(status->text().contains("newer version"));
+
+            // One that can: done
+            dialog.askDatabaseToOpen = [other]() { return other; };
+            dialog.findChild<QPushButton*>("openOtherDatabase")->click();
+            QCOMPARE(dialog.result(), int(QDialog::Accepted));
+            QCOMPARE(DatabaseSession::currentDatabasePath(), QDir::cleanPath(other));
+        }
+        {
+            StartupDatabaseDialog dialog(path, "Couldn't open it.");
+            auto* backup = dialog.findChild<QPushButton*>("openBackupCopy");
+            QVERIFY(backup);
+            QVERIFY(backup->accessibleDescription().contains("0 users, 0 accounts, 0 transactions"));
+            backup->click();
+            QCOMPARE(dialog.result(), int(QDialog::Accepted));
+            QVERIFY(DatabaseSession::currentDatabasePath().endsWith("(from backup).db"));
+        }
+        {
+            StartupDatabaseDialog dialog(path, "Couldn't open it.");
+            const QString created = dir.filePath(QString("fresh%1.db").arg(databaseCounter));
+            dialog.askDatabaseToCreate = [created]() { return created; };
+            dialog.findChild<QPushButton*>("createDatabase")->click();
+            QCOMPARE(dialog.result(), int(QDialog::Accepted));
+            QCOMPARE(DatabaseSession::currentDatabasePath(), QDir::cleanPath(created));
+        }
+        {
+            StartupDatabaseDialog dialog(dir.filePath("nothing-saved.db"), "Couldn't open it.");
+            QVERIFY(!dialog.findChild<QPushButton*>("openBackupCopy"));          // No backup to offer
+            dialog.setAttribute(Qt::WA_DontShowOnScreen);
+            dialog.show();
+            dialog.findChild<QPushButton*>("startupQuit")->click();
+            QVERIFY(!dialog.isVisible());
+            QCOMPARE(dialog.result(), int(QDialog::Rejected));
+        }
     }
 
     void managerKnowsWhatItsLookingAt() {

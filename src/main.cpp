@@ -3,6 +3,7 @@
 #include "commandline.h"
 
 #include "db/databasesession.h"
+#include "dialog/startupdatabasedialog.h"
 #include "icons.h"
 #include "language.h"
 #include "namemigration.h"
@@ -47,8 +48,9 @@ static bool openStartupDatabase() {
     QString error;
     if (!DatabaseSession::openAtStartup(&warning, &error)) {
         qCritical() << "Database initialization failed:" << error;
-        QMessageBox::critical(nullptr, APP_NAME, error);
-        return false;
+        // Something else to open instead, or quit
+        StartupDatabaseDialog choice(DatabaseSession::defaultDatabasePath(), error);
+        return choice.exec() == QDialog::Accepted;
     }
     if (!warning.isEmpty()) {
         QMessageBox::warning(nullptr, APP_NAME, warning);
@@ -91,11 +93,12 @@ int main(int argc, char *argv[])
     Language::install(Language::resolve(Settings::instance().getLanguage()));
 
     QApplication::setWindowIcon(Icons::appIcon());   // Every window and the taskbar
+    // Apply the configured theme (an app setting, not the database's), before anything is shown;
+    // "System" also follows later OS light/dark switches
+    Theme::applyTheme(Theme::fromName(Settings::instance().getTheme()));
     if (!openStartupDatabase()) {
         return EXIT_FAILURE;
     }
-    // Apply the configured theme; "System" also follows later OS light/dark switches
-    Theme::applyTheme(Theme::fromName(Settings::instance().getTheme()));
     QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &a, []() {
         if (Theme::fromName(Settings::instance().getTheme()) == Theme::Type::System) {
             Theme::applyTheme(Theme::Type::System);

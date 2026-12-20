@@ -216,6 +216,7 @@ applied in order. Opening a database applies the ones it hasn't had yet, after a
   does to such data. Start it from a database at the version before (`TestDbFixture::createAtVersion`)
   and fill that in the way the older Liora would have. `upgradingFromEveryVersionKeepsTheData` already
   checks that every version upgrades to the same schema as a new database and keeps its data.
+- An older Liora refuses a database that has a migration it doesn't know.
 
 When a release has new migrations, add each to `releasedMigrationsNeverChange` with its SHA-256,
 taken from the file as git stores it, with Unix line endings (Git Bash, after committing it):
@@ -301,7 +302,7 @@ If Liora starts using a Qt module it didn't use before, add it to the plugin tab
 
 ### Build images
 
-The runner for this repo (Forgejo Runner with Docker Compose, in `/srv/forgejo-runner` on the VPS) runs jobs 
+The runner for this repo (Forgejo Runner with Docker Compose, in `/srv/forgejo-runner` on the VPS) runs jobs
 in a docker-in-docker container, `docker_dind`. Images are built and kept inside it, in the volume
 `dind-data`, so `docker images` on the host doesn't show them. Its Docker listens on TCP only, hence
 the `-H tcp://localhost:2375` in the commands below.

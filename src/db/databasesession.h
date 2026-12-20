@@ -27,6 +27,10 @@ bool restore(const QString& backupPath, QString* errorMessage = nullptr);
 // Creates a new, empty Liora database. Refuses to touch an existing file.
 bool create(const QString& path, QString* errorMessage = nullptr);
 
+// Opens a copy of a backup as a database of its own, next to the database it belongs to:
+// "budget (from backup).db" for budget.db. Neither the backup nor that database is changed.
+bool openCopyOf(const QString& backupPath, const QString& databasePath, QString* errorMessage = nullptr);
+
 } // namespace DatabaseSession
 
 #endif // DATABASESESSION_H
