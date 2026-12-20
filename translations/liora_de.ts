@@ -1554,6 +1554,14 @@ Saldo %4</translation>
         <source>That file already exists. Use &quot;Open database file&quot; to open it.</source>
         <translation>Diese Datei gibt es schon. Öffne sie mit „Datenbankdatei öffnen“.</translation>
     </message>
+    <message>
+        <source>%1 (from backup)</source>
+        <translation>%1 (aus Sicherung)</translation>
+    </message>
+    <message>
+        <source>The backup couldn&apos;t be copied.</source>
+        <translation>Die Sicherung konnte nicht kopiert werden.</translation>
+    </message>
 </context>
 <context>
     <name>DeleteAccountDialog</name>
@@ -3936,6 +3944,93 @@ Klicken zum Wechseln</translation>
     </message>
 </context>
 <context>
+    <name>StartupDatabaseDialog</name>
+    <message>
+        <source>%1 can&apos;t open your database</source>
+        <translation>%1 kann deine Datenbank nicht öffnen</translation>
+    </message>
+    <message>
+        <source>%1
+
+Open something else for now. %2 stays as it is.</source>
+        <translation>%1
+
+Öffne vorerst etwas anderes. %2 bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3</source>
+        <translation>%1, %2, %3</translation>
+    </message>
+    <message>
+        <source>%1 user</source>
+        <translation>%1 Benutzer</translation>
+    </message>
+    <message>
+        <source>%1 users</source>
+        <translation>%1 Benutzer</translation>
+    </message>
+    <message>
+        <source>%1 account</source>
+        <translation>%1 Konto</translation>
+    </message>
+    <message>
+        <source>%1 accounts</source>
+        <translation>%1 Konten</translation>
+    </message>
+    <message>
+        <source>%1 transaction</source>
+        <translation>%1 Umsatz</translation>
+    </message>
+    <message>
+        <source>%1 transactions</source>
+        <translation>%1 Umsätze</translation>
+    </message>
+    <message>
+        <source>Open the latest backup</source>
+        <translation>Die letzte Sicherung öffnen</translation>
+    </message>
+    <message>
+        <source>%1 · %2. Opens a copy; what you did after it isn&apos;t in it.</source>
+        <translation>%1 · %2. Öffnet eine Kopie; was du danach gemacht hast, ist nicht darin.</translation>
+    </message>
+    <message>
+        <source>Open another database…</source>
+        <translation>Andere Datenbank öffnen…</translation>
+    </message>
+    <message>
+        <source>A database file, or a backup you saved yourself</source>
+        <translation>Eine Datenbankdatei oder eine Sicherung, die du selbst gespeichert hast</translation>
+    </message>
+    <message>
+        <source>Start a new database…</source>
+        <translation>Neue Datenbank anlegen…</translation>
+    </message>
+    <message>
+        <source>Empty, in a file of its own</source>
+        <translation>Leer, in einer eigenen Datei</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>Open database</source>
+        <translation>Datenbank öffnen</translation>
+    </message>
+    <message>
+        <source>%1 database (*.db);;All files (*)</source>
+        <translation>%1-Datenbank (*.db);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>New database</source>
+        <translation>Neue Datenbank</translation>
+    </message>
+    <message>
+        <source>%1 database (*.db)</source>
+        <translation>%1-Datenbank (*.db)</translation>
+    </message>
+</context>
+<context>
     <name>TransactionEditor</name>
     <message>
         <source>Close</source>
@@ -4048,6 +4143,14 @@ Klicken zum Wechseln</translation>
     <message>
         <source>(No category)</source>
         <translation>(Keine Kategorie)</translation>
+    </message>
+    <message>
+        <source>Money back</source>
+        <translation>Geld zurück</translation>
+    </message>
+    <message>
+        <source>Money back for something you spent, like a refund or a reimbursement: it lowers that category&apos;s spending</source>
+        <translation>Geld zurück für etwas, das du ausgegeben hast, etwa eine Rückerstattung oder Kostenerstattung: Es senkt die Ausgaben dieser Kategorie</translation>
     </message>
     <message>
         <source>Choose an account</source>
