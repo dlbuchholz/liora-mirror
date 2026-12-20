@@ -363,6 +363,7 @@ private slots:
         page.setUserId(1);
         chip(page, Preset::Month)->click();
         page.openReport(ReportsPage::Report::Balance);
+        QCoreApplication::processEvents();                           // Layouts show the report's new widgets by a queued call
         auto* chart = page.findChild<QWidget*>("balanceChart");
         auto* total = page.findChild<QAbstractButton*>("balanceViewTotal");
         auto* byAccount = page.findChild<QAbstractButton*>("balanceViewByAccount");
@@ -373,7 +374,7 @@ private slots:
         QVERIFY(!legend->isVisible());
 
         // Hovering shows the total alone
-        QTest::mouseMove(chart, QPoint(chart->width() - 10, chart->height() / 2));
+        moveMouse(chart, QPoint(chart->width() - 10, chart->height() / 2));
         QVERIFY(!chart->property("hoverText").toString().contains("Giro"));
         QVERIFY(chart->property("hoverText").toString().contains(Settings::instance().formatCurrency(70000)));
 
@@ -382,7 +383,7 @@ private slots:
         QCOMPARE(chart->property("shownAccounts").toInt(), 2);
         QVERIFY(legend->isVisible());
         QVERIFY(Settings::instance().isReportsBalanceByAccount());
-        QTest::mouseMove(chart, QPoint(chart->width() - 12, chart->height() / 2));
+        moveMouse(chart, QPoint(chart->width() - 12, chart->height() / 2));
         const QString both = chart->property("hoverText").toString();
         QVERIFY2(both.contains("Giro: " + Settings::instance().formatCurrency(50000)), qPrintable(both));
         QVERIFY(both.contains("Savings: " + Settings::instance().formatCurrency(20000)));
@@ -394,7 +395,7 @@ private slots:
         QCOMPARE(items[1]->text(), QString("Savings"));
         items[1]->click();
         QCOMPARE(chart->property("shownAccounts").toInt(), 1);
-        QTest::mouseMove(chart, QPoint(chart->width() - 10, chart->height() / 2));
+        moveMouse(chart, QPoint(chart->width() - 10, chart->height() / 2));
         const QString giroOnly = chart->property("hoverText").toString();
         QVERIFY2(!giroOnly.contains("Savings"), qPrintable(giroOnly));
         QVERIFY(giroOnly.endsWith(Settings::instance().formatCurrency(50000)));
@@ -431,13 +432,14 @@ private slots:
         page.setUserId(1);
         chooseDays(page);
         page.openReport(ReportsPage::Report::Balance);
+        QCoreApplication::processEvents();                           // Layouts show the report's new widgets by a queued call
         auto* chart = page.findChild<QWidget*>("balanceChart");
         auto* trends = page.findChild<QWidget*>("balanceTrends");
         auto* rate = page.findChild<QLabel*>("balanceTrendRate");
         QVERIFY(page.findChild<QAbstractButton*>("balanceTrendNone")->isChecked());
         QCOMPARE(chart->property("trendPoints").toInt(), 0);
         QVERIFY(!rate->isVisible());
-        QTest::mouseMove(chart, QPoint(chart->width() - 10, chart->height() / 2));
+        moveMouse(chart, QPoint(chart->width() - 10, chart->height() / 2));
         QCOMPARE(chart->property("hoverText").toString().count('\n'), 1);   // The day and its balance
 
         page.findChild<QAbstractButton*>("balanceTrendLine")->click();
@@ -445,14 +447,14 @@ private slots:
         QCOMPARE(chart->property("trendPoints").toInt(), 21);
         QVERIFY(rate->isVisible());
         QCOMPARE(rate->text(), Settings::instance().formatCurrency(30438, true) + " a month on average");   // $10 × 30.44 days
-        QTest::mouseMove(chart, QPoint(chart->width() - 12, chart->height() / 2));
+        moveMouse(chart, QPoint(chart->width() - 12, chart->height() / 2));
         QVERIFY(chart->property("hoverText").toString().endsWith("Trend: " + Settings::instance().formatCurrency(21000)));
 
         page.findChild<QAbstractButton*>("balanceTrendAverage")->click();
         QCOMPARE(Settings::instance().reportsBalanceTrend(), 2);
         QCOMPARE(chart->property("trendPoints").toInt(), 21);
         QVERIFY(!rate->isVisible());
-        QTest::mouseMove(chart, QPoint(chart->width() - 10, chart->height() / 2));
+        moveMouse(chart, QPoint(chart->width() - 10, chart->height() / 2));
         QVERIFY(chart->property("hoverText").toString().endsWith("Average: " + Settings::instance().formatCurrency(11000)));
 
         // By account has no trend; back to the total, it's there again
