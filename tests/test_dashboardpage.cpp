@@ -11,6 +11,8 @@
 #include "applocale.h"
 #include "account.h"
 #include "budget.h"
+#include "categorycolors.h"
+#include "category.h"
 #include "settings.h"
 #include "theme.h"
 #include "tests/test_db_fixture.h"
@@ -24,6 +26,25 @@ class TestDashboardPage : public QObject {
     int groceries = 0;
     int rent = 0;
     QDate today;
+
+    // How tall the shape in the given colour is near the left of the widget, as painted: about 14
+    // pixels for a category icon, 8 for a colour dot, 0 for neither
+    static int markHeight(QWidget* widget, const QColor& color) {
+        const QImage image = widget->grab().toImage();
+        const qreal ratio = image.devicePixelRatio();
+        int top = -1, bottom = -1;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < qMin(image.width(), int(60 * ratio)); ++x) {
+                const QColor pixel = image.pixelColor(x, y);
+                if (qAbs(pixel.red() - color.red()) + qAbs(pixel.green() - color.green()) + qAbs(pixel.blue() - color.blue()) < 30) {
+                    if (top < 0) top = y;
+                    bottom = y;
+                    break;
+                }
+            }
+        }
+        return top < 0 ? 0 : qRound((bottom - top + 1) / ratio);
+    }
 
     static int categoryId(const char* name) {
         QSqlQuery query(DatabaseManager::instance().database());
@@ -57,6 +78,26 @@ private slots:
         today = QDate::currentDate();
     }
     void cleanup() { db.close(); }
+
+    // Budget and spending rows show the category's icon in its colour instead of the dot
+    void rowsShowTheCategoryIcon() {
+        const QDate month(today.year(), today.month(), 1);
+        QVERIFY(BudgetDAO().setMonthlyLimit(1, categoryId("Groceries"), month, 40000));
+        spend(1000, categoryId("Groceries"));
+        DashboardPage page;
+        page.setUserId(1);
+        page.resize(900, 900);
+        const QColor amber = CategoryColors::swatch("amber").solid;
+        for (const char* name : {"budgetProgressRow", "categoryRow"}) {
+            QAbstractButton* item = row(page, name, "Groceries");
+            QVERIFY2(item, name);
+            QVERIFY2(markHeight(item, amber) >= 11, name);
+        }
+        CategoryDAO(1).setIcon(categoryId("Groceries"), "");
+        page.setUserId(1);
+        const int dot = markHeight(row(page, "budgetProgressRow", "Groceries"), amber);
+        QVERIFY2(dot > 0 && dot <= 9, qPrintable(QString::number(dot)));
+    }
 
     void greetsByFirstName() {
         DashboardPage page;

@@ -11,6 +11,7 @@
 #include "account.h"
 #include "budget.h"
 #include "category.h"
+#include "categorycolors.h"
 #include "settings.h"
 #include "theme.h"
 #include "version.h"
@@ -36,6 +37,25 @@ class TestSidebarWidget : public QObject {
         QAbstractButton* button = item(sidebar, text);
         return button ? button->accessibleDescription() : QString("<missing %1>").arg(text);
     }
+    // How tall the shape in the given colour is near the left of the widget, as painted: about 14
+    // pixels for a category icon, 8 for a colour dot, 0 for neither
+    static int markHeight(QWidget* widget, const QColor& color) {
+        const QImage image = widget->grab().toImage();
+        const qreal ratio = image.devicePixelRatio();
+        int top = -1, bottom = -1;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < qMin(image.width(), int(60 * ratio)); ++x) {
+                const QColor pixel = image.pixelColor(x, y);
+                if (qAbs(pixel.red() - color.red()) + qAbs(pixel.green() - color.green()) + qAbs(pixel.blue() - color.blue()) < 30) {
+                    if (top < 0) top = y;
+                    bottom = y;
+                    break;
+                }
+            }
+        }
+        return top < 0 ? 0 : qRound((bottom - top + 1) / ratio);
+    }
+
     static int categoryId(const char* name) {
         QSqlQuery query(DatabaseManager::instance().database());
         query.prepare("SELECT id FROM categories WHERE name = :name");
@@ -75,6 +95,31 @@ private slots:
         QVERIFY(giroId > 0 && creditId > 0);
     }
     void cleanup() { db.close(); }
+
+    // A budget's category shows its icon in its colour; one without an icon keeps the colour dot
+    void budgetsShowTheCategoryIconOrDot() {
+        const QDate today = QDate::currentDate();
+        const QDate monthStart(today.year(), today.month(), 1);
+        const int misc = CategoryDAO(1).addCategory(Category(-1, "Misc", "expense", "teal"));
+        QVERIFY(BudgetDAO().setMonthlyLimit(1, categoryId("Groceries"), monthStart, 10000));
+        QVERIFY(BudgetDAO().setMonthlyLimit(1, misc, monthStart, 10000));
+        SidebarWidget sidebar;
+        sidebar.setUserId(1);
+        sidebar.setAttribute(Qt::WA_DontShowOnScreen);
+        sidebar.resize(260, 1000);
+        sidebar.show();
+        QCoreApplication::processEvents();
+        QAbstractButton* groceries = nullptr;
+        QAbstractButton* other = nullptr;
+        for (QAbstractButton* budget : sidebar.findChildren<QAbstractButton*>("budgetItem")) {
+            if (budget->text() == "Groceries") groceries = budget;
+            if (budget->text() == "Misc") other = budget;
+        }
+        QVERIFY(groceries && other);
+        QVERIFY(markHeight(groceries, CategoryColors::swatch("amber").solid) >= 11);
+        const int dot = markHeight(other, CategoryColors::swatch("teal").solid);
+        QVERIFY2(dot > 0 && dot <= 9, qPrintable(QString::number(dot)));
+    }
 
     void withoutAUserThereIsNothingToRefresh() {
         SidebarWidget sidebar;

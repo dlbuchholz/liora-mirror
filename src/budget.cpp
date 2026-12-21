@@ -103,6 +103,16 @@ QHash<int, QString> categoryColors() {
     return colors;
 }
 
+// Icon name per category
+QHash<int, QString> categoryIcons() {
+    QSqlQuery query(DatabaseManager::instance().database());
+    QHash<int, QString> icons;
+    if (query.exec("SELECT id, icon FROM categories")) {
+        while (query.next()) icons.insert(query.value(0).toInt(), query.value(1).toString());
+    }
+    return icons;
+}
+
 QHash<int, QString> categoryNames() {
     QSqlQuery query(DatabaseManager::instance().database());
     query.prepare("SELECT id, name FROM categories");
@@ -162,6 +172,7 @@ QList<MonthBudget> BudgetDAO::budgetsForMonth(int userId, const QDate& month) {
     const QHash<int, Spent> spent = spendingByCategory(userId, month);
     const QHash<int, QString> names = categoryNames();
     const QHash<int, QString> colors = categoryColors();
+    const QHash<int, QString> icons = categoryIcons();
 
     QSet<int> categories;
     for (const BudgetRow& row : rows) categories.insert(row.categoryId);
@@ -176,6 +187,7 @@ QList<MonthBudget> BudgetDAO::budgetsForMonth(int userId, const QDate& month) {
         budget.categoryId = categoryId;
         budget.categoryName = names.value(categoryId);
         budget.categoryColor = colors.value(categoryId);
+        budget.categoryIcon = icons.value(categoryId);
         budget.limitCents = row->amount;
         budget.spentCents = spent.value(categoryId).cents;
         budget.transactionCount = spent.value(categoryId).count;

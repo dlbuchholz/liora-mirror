@@ -34,6 +34,11 @@ void TransactionListModel::setCategoryColors(const QHash<int, QString>& colors) 
     if (!rows.isEmpty()) emit dataChanged(index(0), index(int(rows.size()) - 1));
 }
 
+void TransactionListModel::setCategoryIcons(const QHash<int, QString>& icons) {
+    categoryIcons = icons;
+    if (!rows.isEmpty()) emit dataChanged(index(0), index(int(rows.size()) - 1));
+}
+
 void TransactionListModel::setCategoryTypes(const QHash<int, QString>& types) {
     categoryTypes = types;
     rebuild();                                       // The totals depend on them
@@ -119,6 +124,8 @@ QVariant TransactionListModel::data(const QModelIndex& index, int role) const {
         return categoryNames.value(transaction.getCategoryId());
     case CategoryColorRole:
         return categoryColors.value(transaction.getCategoryId());
+    case CategoryIconRole:
+        return categoryIcons.value(transaction.getCategoryId());
     case AccountRole:
         return accountNames.value(transaction.getAccountId());
     case SignedAmountRole:

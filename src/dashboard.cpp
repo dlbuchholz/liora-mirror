@@ -104,7 +104,7 @@ DashboardData load(int userId, const QDate& today, int months, int recentCount) 
 
     // This month's expenses per category, less what came back; below zero when more came back
     QSqlQuery categoryQuery = prepared(
-        "SELECT COALESCE(t.category_id, 0), c.name, SUM(" + SpendingCentsSql + "), c.color FROM transactions t "
+        "SELECT COALESCE(t.category_id, 0), c.name, SUM(" + SpendingCentsSql + "), c.color, c.icon FROM transactions t "
         "JOIN accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id "
         "WHERE a.user_id = :user_id AND " + IsSpendingSql + " AND t.date BETWEEN :first AND :last AND " + CountedAsIncomeOrSpendingSql + " "
         "GROUP BY COALESCE(t.category_id, 0)");
@@ -116,7 +116,8 @@ DashboardData load(int userId, const QDate& today, int months, int recentCount) 
             const int categoryId = categoryQuery.value(0).toInt();
             data.spendingByCategory.append({categoryId,
                                             categoryId == 0 ? QCoreApplication::translate("Dashboard", "No category") : categoryQuery.value(1).toString(),
-                                            categoryQuery.value(2).toLongLong(), categoryQuery.value(3).toString()});
+                                            categoryQuery.value(2).toLongLong(), categoryQuery.value(3).toString(),
+                                            categoryQuery.value(4).toString()});
         }
     }
     std::sort(data.spendingByCategory.begin(), data.spendingByCategory.end(),
@@ -124,7 +125,7 @@ DashboardData load(int userId, const QDate& today, int months, int recentCount) 
 
     // Latest transactions; future-dated ones (planned payments) and balance adjustments don't count as recent
     QSqlQuery recentQuery = prepared(
-        "SELECT t.id, t.date, t.payee, c.name, t.amount, t.type, c.color FROM transactions t "
+        "SELECT t.id, t.date, t.payee, c.name, t.amount, t.type, c.color, c.icon FROM transactions t "
         "JOIN accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id "
         "WHERE a.user_id = :user_id AND t.date <= :today AND " + NotBalanceAdjustmentSql + " "
         "ORDER BY t.date DESC, t.id DESC LIMIT :limit");
@@ -137,7 +138,8 @@ DashboardData load(int userId, const QDate& today, int months, int recentCount) 
             data.recent.append({recentQuery.value(0).toInt(),
                                 QDate::fromString(recentQuery.value(1).toString(), "yyyy-MM-dd"),
                                 recentQuery.value(2).toString(), recentQuery.value(3).toString(),
-                                recentQuery.value(5).toString() == "income" ? amount : -amount, recentQuery.value(6).toString()});
+                                recentQuery.value(5).toString() == "income" ? amount : -amount, recentQuery.value(6).toString(),
+                                recentQuery.value(7).toString()});
         }
     }
     return data;

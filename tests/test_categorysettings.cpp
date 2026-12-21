@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QToolButton>
 
@@ -15,11 +16,13 @@
 #include "budget.h"
 #include "category.h"
 #include "categorycolors.h"
+#include "categoryicons.h"
 #include "language.h"
 #include "tests/fake_translator.h"
 #include "tests/test_db_fixture.h"
 #include "widgets/accounttypessettings.h"
 #include "widgets/categoriessettings.h"
+#include "widgets/categorytag.h"
 
 class TestCategorySettings : public QObject {
     Q_OBJECT
@@ -40,6 +43,28 @@ class TestCategorySettings : public QObject {
     }
 
     static void settle() { QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); }
+
+    // The first category tag in the widget (CategoryTag has no Q_OBJECT for findChild)
+    static CategoryTag* tagIn(QWidget* widget) {
+        for (QWidget* child : widget->findChildren<QWidget*>()) {
+            if (auto* tag = dynamic_cast<CategoryTag*>(child)) return tag;
+        }
+        return nullptr;
+    }
+
+    // The icon the light theme's preview tag shows
+    static QString previewIcon(QWidget& settings) {
+        return tagIn(settings.findChild<QWidget*>("lightThemePreview"))->iconName();
+    }
+
+    static QToolButton* iconButton(QWidget& settings) { return settings.findChild<QToolButton*>("categoryIconButton"); }
+
+    // Picks an icon in the picker, "" for "No icon"
+    static void pickIcon(QWidget& settings, const QString& icon) {
+        QMenu* menu = settings.findChild<QMenu*>("categoryIconMenu");
+        emit menu->aboutToShow();
+        menu->findChild<QAbstractButton*>("icon_" + (icon.isEmpty() ? QString("none") : icon))->click();
+    }
 
 private slots:
     void initTestCase() { db.init(); }
@@ -68,6 +93,28 @@ private slots:
         QCOMPARE(names, (QStringList{"Rot", "Koralle", "Orange", "Bernstein", "Gelb", "Limette", "Grün", "Oliv", "Petrol",
                                      "Himmelblau", "Blau", "Indigo", "Lila", "Magenta", "Rosa", "Braun", "Schiefer", "Grau",
                                      "Keine Farbe"}));
+    }
+
+    // Every icon, group and the picker have their German names, each icon its own
+    void iconsAndThePickerAreInGerman() {
+#ifndef APP_HAS_TRANSLATIONS
+        QSKIP("Built without Qt's LinguistTools");
+#endif
+        QVERIFY(Language::install("de"));
+        const auto restore = qScopeGuard([] { Language::install("en"); });
+        QSet<QString> labels;
+        for (const QString& icon : CategoryIcons::names()) {
+            labels.insert(CategoryIcons::label(icon));
+        }
+        QCOMPARE(labels.size(), CategoryIcons::names().size());
+        QVERIFY(labels.contains("Tanken"));
+        QCOMPARE(CategoryIcons::label(""), QString("Kein Symbol"));
+        QCOMPARE(CategoryIcons::groups().first().title, QString("Haushalt und Essen"));
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        settings.findChild<QPushButton*>("addCategoryButton")->click();
+        QCOMPARE(iconButton(settings)->text(), QString("Kein Symbol"));
+        QCOMPARE(iconButton(settings)->accessibleName(), QString("Symbol"));
     }
 
     void builtInCategoriesAreListedAndFoundInTheLanguage() {
@@ -189,6 +236,126 @@ private slots:
         QCOMPARE(travel.getColor(), QString("teal"));
         QCOMPARE(travel.getType(), QString("expense"));
         QVERIFY(row(settings, "Travel"));
+    }
+
+    void addsACategoryWithAnIcon() {
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        settings.findChild<QPushButton*>("addCategoryButton")->click();
+        QCOMPARE(iconButton(settings)->text(), QString("No icon"));
+        settings.findChild<QLineEdit*>("categoryNameEdit")->setText("Hobby");
+        pickIcon(settings, "music");
+        QCOMPARE(iconButton(settings)->text(), QString("Music"));
+        QVERIFY(!iconButton(settings)->icon().isNull());
+        QCOMPARE(previewIcon(settings), QString("music"));
+        settings.findChild<QPushButton*>("saveCategoryButton")->click();
+        settle();
+        QCOMPARE(named("Hobby").getIcon(), QString("music"));
+    }
+
+    // The picker has every icon in its group, "No icon" first, and the current one checked
+    void thePickerHasEveryIconAndMarksTheCurrentOne() {
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        row(settings, "Groceries")->click();
+        QMenu* menu = settings.findChild<QMenu*>("categoryIconMenu");
+        emit menu->aboutToShow();
+        QCOMPARE(menu->findChild<QLabel*>("menuHeading")->text(), QString("Icon"));
+        QCOMPARE(menu->findChild<QAbstractButton*>("icon_none")->accessibleName(), QString("No icon"));
+        for (const QString& icon : CategoryIcons::names()) {
+            QVERIFY2(menu->findChild<QAbstractButton*>("icon_" + icon), qPrintable(icon));
+        }
+        QVERIFY(menu->findChild<QAbstractButton*>("icon_shopping-cart")->isChecked());
+        QVERIFY(!menu->findChild<QAbstractButton*>("icon_none")->isChecked());
+        QStringList headings;
+        for (QLabel* label : menu->findChildren<QLabel*>("menuHeading")) headings << label->text();
+        QCOMPARE(headings, (QStringList{"Icon", "Home and food", "Transport", "Life and leisure", "Money and work",
+                                       "Clubs and memberships", "Tech and servers", "Other"}));
+    }
+
+    void changesOrRemovesTheIcon() {
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        row(settings, "Groceries")->click();
+        QCOMPARE(iconButton(settings)->text(), QString("Groceries"));   // The icon's name
+        pickIcon(settings, "coffee");
+        settings.findChild<QPushButton*>("saveCategoryButton")->click();
+        settle();
+        QCOMPARE(named("Groceries").getIcon(), QString("coffee"));
+
+        row(settings, "Groceries")->click();
+        pickIcon(settings, "");
+        QCOMPARE(previewIcon(settings), QString());
+        settings.findChild<QPushButton*>("saveCategoryButton")->click();
+        settle();
+        QCOMPARE(named("Groceries").getIcon(), QString());
+    }
+
+    void hoveringAnIconPreviewsIt() {
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        row(settings, "Groceries")->click();
+        QMenu* menu = settings.findChild<QMenu*>("categoryIconMenu");
+        emit menu->aboutToShow();
+        auto* car = menu->findChild<QAbstractButton*>("icon_car");
+        QEnterEvent enter(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5));
+        QCoreApplication::sendEvent(car, &enter);
+        QCOMPARE(previewIcon(settings), QString("car"));
+        QEvent leave(QEvent::Leave);
+        QCoreApplication::sendEvent(car, &leave);
+        QCOMPARE(previewIcon(settings), QString("shopping-cart"));
+    }
+
+    // A new category gets an icon that fits its name, until the user picks one; existing ones never
+    void suggestsAnIconForANewCategoryOnly() {
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        settings.findChild<QPushButton*>("addCategoryButton")->click();
+        auto* name = settings.findChild<QLineEdit*>("categoryNameEdit");
+        name->setText("Tanken");
+        QCOMPARE(iconButton(settings)->text(), QString("Fuel"));
+        name->setText("Tankstelle Bahnhof");
+        QCOMPARE(previewIcon(settings), QString("gas-station"));
+        name->setText("Something else");
+        QCOMPARE(previewIcon(settings), QString());        // Follows the name while the user hasn't picked one
+        pickIcon(settings, "gift");
+        name->setText("Fuel");
+        QCOMPARE(previewIcon(settings), QString("gift"));  // The user's choice stays
+        settings.findChild<QPushButton*>("saveCategoryButton")->click();
+        settle();
+        QCOMPARE(named("Fuel").getIcon(), QString("gift"));
+
+        // "No icon" picked on purpose stays too
+        settings.findChild<QPushButton*>("addCategoryButton")->click();
+        pickIcon(settings, "");
+        name->setText("Parken");
+        QCOMPARE(previewIcon(settings), QString());
+
+        // Renaming an existing one doesn't change its icon
+        row(settings, "Entertainment")->click();
+        name->setText("Kino und Tanken");
+        QCOMPARE(previewIcon(settings), QString("movie"));
+    }
+
+    // An icon from a newer Liora shows as none here, and stays when the category is saved
+    void anUnknownIconIsKept() {
+        CategoryDAO dao(1);
+        const int id = dao.addCategory(Category(-1, "Space", "expense", "", "rocket"));
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        row(settings, "Space")->click();
+        QCOMPARE(iconButton(settings)->text(), QString("No icon"));
+        settings.findChild<QAbstractButton*>("swatch_blue")->click();
+        settings.findChild<QPushButton*>("saveCategoryButton")->click();
+        settle();
+        QCOMPARE(dao.getCategoryById(id).getIcon(), QString("rocket"));
+        QCOMPARE(dao.getCategoryById(id).getColor(), QString("blue"));
+    }
+
+    void rowsShowTheIconInTheirTag() {
+        CategoriesSettings settings;
+        settings.setUserId(1);
+        QCOMPARE(tagIn(row(settings, "Groceries"))->iconName(), QString("shopping-cart"));
     }
 
     void eighteenColoursInHueOrderAndTwoRows() {

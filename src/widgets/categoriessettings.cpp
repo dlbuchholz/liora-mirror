@@ -1,6 +1,7 @@
 #include "categoriessettings.h"
 #include "applocale.h"
 #include "categorycolors.h"
+#include "categoryicons.h"
 #include "categorytag.h"
 #include "emptystate.h"
 #include "icons.h"
@@ -25,6 +26,7 @@
 #include <QScrollArea>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 #include <functional>
 
 namespace {
@@ -114,6 +116,57 @@ protected:
     }
 };
 
+// One icon in the icon picker; the empty name is "No icon", a dashed square with a slash
+class IconChoice : public QAbstractButton {
+public:
+    IconChoice(const QString& icon, QWidget* parent) : QAbstractButton(parent), icon(icon) {
+        setCheckable(true);
+        setFixedSize(32, 32);
+        setCursor(Qt::PointingHandCursor);
+        setToolTip(CategoryIcons::label(icon));
+        setAccessibleName(CategoryIcons::label(icon));
+        setObjectName("icon_" + (icon.isEmpty() ? QString("none") : icon));
+        setAttribute(Qt::WA_Hover);
+    }
+
+    const QString icon;
+    QColor tint;
+    std::function<void(const QString& icon, bool entered)> hovered;   // For previewing it
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        const Theme::Colors colors = Theme::colors();
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (isChecked() || underMouse()) {
+            QPainterPath path;
+            path.addRoundedRect(QRectF(rect()), 6, 6);
+            painter.fillPath(path, isChecked() ? colors.itemSelected : colors.itemHover);
+        }
+        if (icon.isEmpty()) {
+            const QRectF box = QRectF(rect()).adjusted(8, 8, -8, -8);
+            painter.setPen(QPen(colors.textMuted, 1.2, Qt::DashLine));
+            painter.drawRoundedRect(box, 3, 3);
+            painter.setPen(QPen(colors.textMuted, 1.5));
+            painter.drawLine(box.topRight() + QPointF(-3, 3), box.bottomLeft() + QPointF(3, -3));
+            return;
+        }
+        const int size = 18;
+        painter.drawPixmap(QPointF((width() - size) / 2.0, (height() - size) / 2.0),
+                           CategoryIcons::pixmap(icon, tint, size, devicePixelRatioF()));
+    }
+    void enterEvent(QEnterEvent* event) override {
+        update();
+        if (hovered) hovered(icon, true);
+        QAbstractButton::enterEvent(event);
+    }
+    void leaveEvent(QEvent* event) override {
+        update();
+        if (hovered) hovered(icon, false);
+        QAbstractButton::leaveEvent(event);
+    }
+};
+
 // One category: its tag, how much it is used, and a lock for built-in ones
 class CategoryRow : public QAbstractButton {
 public:
@@ -129,7 +182,7 @@ public:
         layout->setContentsMargins(10, 0, 10, 0);
         layout->setSpacing(12);
         auto* tag = new CategoryTag(this);
-        tag->setCategory(category.getDisplayName(), category.getColor());
+        tag->setCategory(category.getDisplayName(), category.getColor(), category.getIcon());
         tag->setAttribute(Qt::WA_TransparentForMouseEvents);
         layout->addWidget(tag);
         auto* detail = new QLabel(category.isBuiltIn() ? CategoriesSettings::tr("Built in · not counted as income or spending")
@@ -267,6 +320,79 @@ CategoriesSettings::CategoriesSettings(QWidget* parent)
     colorRow->addStretch();
     editorLayout->addLayout(colorRow);
 
+    // The icon: a button with a picker of every icon in its group, "No icon" first
+    auto* iconRow = new QHBoxLayout();
+    auto* iconCaption = new QLabel(tr("Icon"), editor);
+    iconCaption->setMinimumWidth(56);
+    iconRow->addWidget(iconCaption);
+    iconButton = new QToolButton(editor);
+    iconButton->setObjectName("categoryIconButton");
+    iconButton->setProperty("button", true);         // A framed button with its menu's arrow (Theme::controlStyleSheet)
+    iconButton->setProperty("dropDown", true);
+    iconButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    iconButton->setPopupMode(QToolButton::InstantPopup);
+    iconButton->setAccessibleName(tr("Icon"));
+    iconMenu = new QMenu(iconButton);
+    iconMenu->setObjectName("categoryIconMenu");
+    Theme::addMenuHeading(iconMenu, tr("Icon"));
+    auto* grid = new QWidget(iconMenu);
+    auto* gridLayout = new QVBoxLayout(grid);
+    gridLayout->setContentsMargins(4, 0, 4, 2);
+    gridLayout->setSpacing(2);
+    auto* iconGroup = new QButtonGroup(grid);
+    iconGroup->setExclusive(true);
+    auto addChoice = [this, iconGroup, grid](const QString& icon) {
+        auto* choice = new IconChoice(icon, grid);
+        choice->hovered = [this](const QString& hovered, bool entered) {
+            hoveredIcon = entered ? std::optional<QString>(hovered) : std::nullopt;
+            updatePreview(selectedColor());
+        };
+        connect(choice, &QAbstractButton::clicked, this, [this, icon]() {
+            selectIcon(icon, true);
+            iconMenu->close();
+        });
+        iconGroup->addButton(choice);
+        return choice;
+    };
+    gridLayout->addWidget(addChoice(QString()));
+    constexpr int ICONS_PER_ROW = 8;
+    for (const CategoryIcons::Group& group : CategoryIcons::groups()) {
+        auto* groupHeading = new QLabel(group.title, grid);
+        groupHeading->setObjectName("menuHeading");  // Grey and small, like the menu's heading
+        groupHeading->setTextFormat(Qt::PlainText);
+        QFont small = groupHeading->font();
+        small.setPointSizeF(small.pointSizeF() * 0.9);
+        groupHeading->setFont(small);
+        groupHeading->setContentsMargins(0, 6, 0, 0);
+        gridLayout->addWidget(groupHeading);
+        auto* icons = new QGridLayout();
+        icons->setSpacing(2);
+        for (int i = 0; i < group.icons.size(); ++i) {
+            icons->addWidget(addChoice(group.icons[i]), i / ICONS_PER_ROW, i % ICONS_PER_ROW);
+        }
+        icons->setColumnStretch(ICONS_PER_ROW, 1);
+        gridLayout->addLayout(icons);
+    }
+    auto* gridAction = new QWidgetAction(iconMenu);
+    gridAction->setDefaultWidget(grid);
+    iconMenu->addAction(gridAction);
+    connect(iconMenu, &QMenu::aboutToShow, this, [this, iconGroup]() {
+        const QColor tint = iconTint();
+        for (QAbstractButton* button : iconGroup->buttons()) {
+            auto* choice = static_cast<IconChoice*>(button);
+            choice->tint = tint;
+            choice->setChecked(choice->icon == (CategoryIcons::exists(chosenIcon) ? chosenIcon : QString()));
+        }
+    });
+    connect(iconMenu, &QMenu::aboutToHide, this, [this]() {
+        hoveredIcon.reset();
+        updatePreview(selectedColor());
+    });
+    iconButton->setMenu(iconMenu);
+    iconRow->addWidget(iconButton);
+    iconRow->addStretch();
+    editorLayout->addLayout(iconRow);
+
     // The tag as it will look in both themes; follows the name, the chosen colour and the hovered one
     auto* previewRow = new QHBoxLayout();
     auto* previewCaption = new QLabel(tr("Preview"), editor);
@@ -279,8 +405,16 @@ CategoriesSettings::CategoriesSettings(QWidget* parent)
     }
     previewRow->addStretch();
     editorLayout->addLayout(previewRow);
-    connect(nameEdit, &QLineEdit::textChanged, this, [this]() { updatePreview(selectedColor()); });
-    connect(colorGroup, &QButtonGroup::buttonToggled, this, [this]() { updatePreview(selectedColor()); });
+    connect(nameEdit, &QLineEdit::textChanged, this, [this]() {
+        if (editedId == 0 && !iconChosenByUser) {    // A new category: an icon that fits its name
+            selectIcon(CategoryIcons::suggest(nameEdit->text()), false);
+        }
+        updatePreview(selectedColor());
+    });
+    connect(colorGroup, &QButtonGroup::buttonToggled, this, [this]() {
+        updatePreview(selectedColor());
+        updateIconButton();
+    });
 
     errorLabel = new QLabel(editor);
     errorLabel->setObjectName("categoryError");
@@ -333,6 +467,7 @@ void CategoriesSettings::updateSwatches() {
     palette.setColor(QPalette::WindowText, Theme::colors().danger);
     errorLabel->setPalette(palette);
     addButton->setIcon(Icons::icon("plus", this->palette().color(QPalette::ButtonText)));
+    updateIconButton();
 }
 
 void CategoriesSettings::setUserId(int newUserId) {
@@ -419,6 +554,8 @@ void CategoriesSettings::openEditor(int categoryId) {
         nameEdit->setText(edited->getName());
         typeCombo->setCurrentIndex(qMax(0, typeCombo->findData(edited->getType())));
         selectColor(edited->getColor());
+        iconChosenByUser = true;                     // Only new categories get suggestions
+        selectIcon(edited->getIcon(), true);
         usageLabel->setText(usageText(usage.value(categoryId)));
 
         // Merge into another category (built-in ones stay out of it)
@@ -437,6 +574,8 @@ void CategoriesSettings::openEditor(int categoryId) {
         nameEdit->clear();
         typeCombo->setCurrentIndex(0);
         selectColor(QString());
+        iconChosenByUser = false;
+        selectIcon(QString(), false);
         usageLabel->setText(tr("New category"));
     }
     mergeButton->setVisible(edited);
@@ -465,9 +604,30 @@ QString CategoriesSettings::selectedColor() const {
 
 void CategoriesSettings::updatePreview(const QString& color) {
     const QString name = nameEdit->text().simplified();
+    const QString icon = hoveredIcon.value_or(chosenIcon);
     for (CategoryTag* tag : std::as_const(previewTags)) {
-        tag->setCategory(name.isEmpty() ? tr("Name") : name, color);
+        tag->setCategory(name.isEmpty() ? tr("Name") : name, color, icon);
     }
+}
+
+void CategoriesSettings::selectIcon(const QString& icon, bool byUser) {
+    chosenIcon = icon;
+    iconChosenByUser = iconChosenByUser || byUser;
+    updateIconButton();
+    updatePreview(selectedColor());
+}
+
+QColor CategoriesSettings::iconTint() const {
+    const QString color = selectedColor();
+    return color.isEmpty() ? palette().color(QPalette::ButtonText) : CategoryColors::swatch(color).solid;
+}
+
+void CategoriesSettings::updateIconButton() {
+    if (!iconButton) return;
+    const bool known = CategoryIcons::exists(chosenIcon);
+    iconButton->setText(CategoryIcons::label(known ? chosenIcon : QString()));
+    iconButton->setIcon(known ? CategoryIcons::icon(chosenIcon, iconTint(), 16) : QIcon());
+    iconButton->setIconSize(QSize(16, 16));
 }
 
 void CategoriesSettings::save() {
@@ -492,8 +652,10 @@ void CategoriesSettings::save() {
     }
     CategoryDAO dao(userId);
     const QString type = typeCombo->currentData().toString();
-    const bool saved = editedId > 0 ? dao.editCategory(editedId, name, type, selectedColor())
-                                    : dao.addCategory(Category(-1, name, type, selectedColor())) > 0;
+    const Category* edited = category(editedId);
+    const bool saved = edited ? dao.editCategory(editedId, name, type, selectedColor())
+                                    && (edited->getIcon() == chosenIcon || dao.setIcon(editedId, chosenIcon))
+                              : dao.addCategory(Category(-1, name, type, selectedColor(), chosenIcon)) > 0;
     if (!saved) {
         fail(tr("The category couldn't be saved."));
         return;

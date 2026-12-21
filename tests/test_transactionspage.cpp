@@ -74,6 +74,40 @@ private slots:
     }
     void cleanup() { db.close(); }
 
+    // Category drop-downs and the bulk menu show each category's icon; one without gets an empty
+    // icon of the same size, so the names stay in line
+    void categoryListsShowTheIcons() {
+        CategoryDAO dao(1);
+        const int plain = dao.addCategory(Category(-1, "Misc", "expense"));
+        int groceries = 0;
+        for (const Category& category : dao.getAllCategories()) {
+            if (category.getName() == "Groceries") groceries = category.getCategoryId();
+        }
+        TransactionsPage page;
+        page.setUserId(1);
+        const auto drawn = [](const QIcon& icon) {
+            const QImage image = icon.pixmap(16, 16).toImage();
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    if (qAlpha(image.pixel(x, y)) > 0) return true;
+                }
+            }
+            return false;
+        };
+        auto* filter = page.findChild<QComboBox*>("categoryFilter");
+        QVERIFY(drawn(filter->itemIcon(filter->findData(groceries))));
+        QVERIFY(!filter->itemIcon(filter->findData(plain)).isNull());
+        QVERIFY(!drawn(filter->itemIcon(filter->findData(plain))));
+        page.addTransaction();
+        auto* editorCategory = page.findChild<QComboBox*>("categoryCombo");
+        QVERIFY(drawn(editorCategory->itemIcon(editorCategory->findData(groceries))));
+        bool menuHasIt = false;
+        for (QAction* action : page.findChild<QToolButton*>("bulkCategoryButton")->menu()->actions()) {
+            if (action->text() == "Groceries") menuHasIt = drawn(action->icon());
+        }
+        QVERIFY(menuHasIt);
+    }
+
     void builtInCategoriesAreShownAndFoundInTheLanguage() {
         const FakeTranslator german({{"Category/Transfer", "Umbuchung"}});
         int transfer = 0;

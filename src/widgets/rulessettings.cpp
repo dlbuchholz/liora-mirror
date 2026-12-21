@@ -1,4 +1,5 @@
 #include "rulessettings.h"
+#include "categoryicons.h"
 #include "dialog/applyrulesdialog.h"
 #include "dialog/renamedpayeesdialog.h"
 #include "account.h"
@@ -155,7 +156,7 @@ public:
         }
         if (category) {
             auto* tag = new CategoryTag(this);
-            tag->setCategory(category->getDisplayName(), category->getColor());
+            tag->setCategory(category->getDisplayName(), category->getColor(), category->getIcon());
             tag->setAttribute(Qt::WA_TransparentForMouseEvents);
             layout->addWidget(tag);
         }
@@ -593,7 +594,7 @@ void RulesSettings::openEditor(int ruleId, const Rule* draft, const QList<Transa
 
     categoryCombo->clear();
     for (const Category& category : std::as_const(categories)) {
-        categoryCombo->addItem(category.getDisplayName(), category.getCategoryId());
+        categoryCombo->addItem(CategoryIcons::forCategory(category.getIcon(), category.getColor()), category.getDisplayName(), category.getCategoryId());
     }
 
     Rule rule = draft ? *draft : Rule();

@@ -117,7 +117,8 @@ target_link_libraries(LioraLib PUBLIC
 # Bundle the monochrome UI icons into the library as Qt resources (:/icons/<name>.svg).
 # CONFIGURE_DEPENDS picks up new icons.
 file(GLOB ICON_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
-     "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.svg")
+     "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.svg"
+     "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/category/*.svg")   # Category icons (:/icons/category/<name>.svg)
 # The app's logo: the window and taskbar icon, the .exe icon, the Linux icon, and in the app itself.
 # Always :/liora-logo.svg and generated/liora.svg, whichever file it is, so changing it is only here.
 set(APP_LOGO assets/liora-logo-peak.svg)                 # The "li" drafts (liora-logo-*.svg) wait their turn

@@ -62,6 +62,11 @@ private slots:
         QCOMPARE(budget.validFrom, QDate(2026, 10, 1));
     }
 
+    void budgetsCarryTheCategoryIcon() {
+        QVERIFY(BudgetDAO().setMonthlyLimit(1, groceries, oct(), 40000));
+        QCOMPARE(BudgetDAO().budgetsForMonth(1, oct()).first().categoryIcon, QString("shopping-cart"));
+    }
+
     void changingTheMonthlyLimitKeepsEarlierMonths() {
         BudgetDAO dao;
         QVERIFY(dao.setMonthlyLimit(1, groceries, oct(), 40000));

@@ -15,6 +15,7 @@ struct MonthBudget {
     bool repeats = true;                             // true: the regular monthly limit; false: set for this month only
     QDate validFrom;                                 // Repeating limits: first month this value applies to
     QString categoryColor;                           // Palette name, empty = neutral
+    QString categoryIcon;                            // Icon name (see CategoryIcons), empty = none
     int transactionCount = 0;                        // The transactions in spentCents, refunds included
     Cents leftCents() const { return limitCents - spentCents; }
 };

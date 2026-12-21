@@ -1,5 +1,6 @@
 #include "categorytag.h"
 #include "categorycolors.h"
+#include "categoryicons.h"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -9,9 +10,16 @@ CategoryTag::CategoryTag(QWidget* parent)
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 
-void CategoryTag::setCategory(const QString& newName, const QString& newColor) {
+namespace {
+constexpr int IconSize = 12;
+constexpr int IconGap = 4;
+constexpr int Padding = 9;
+} // namespace
+
+void CategoryTag::setCategory(const QString& newName, const QString& newColor, const QString& newIcon) {
     name = newName;
     color = newColor;
+    icon = newIcon;
     setAccessibleName(name);
     setAccessibleDescription(CategoryColors::label(color));   // "Teal", or "No colour"
     updateGeometry();
@@ -30,7 +38,26 @@ QFont CategoryTag::tagFont() const {
 }
 
 QSize CategoryTag::sizeHint() const {
-    return QSize(QFontMetrics(tagFont()).horizontalAdvance(name) + 18, 22);
+    return QSize(QFontMetrics(tagFont()).horizontalAdvance(name) + 2 * Padding + iconWidth(icon), 22);
+}
+
+int CategoryTag::iconWidth(const QString& icon) {
+    return CategoryIcons::exists(icon) ? IconSize + IconGap : 0;
+}
+
+void CategoryTag::paintContent(QPainter& painter, const QRectF& tag, const QString& text, const QColor& color,
+                               const QString& icon, qreal devicePixelRatio) {
+    painter.setPen(color);
+    if (!CategoryIcons::exists(icon)) {
+        painter.drawText(tag, Qt::AlignCenter, text);
+        return;
+    }
+    const qreal textWidth = painter.fontMetrics().horizontalAdvance(text);
+    const qreal left = tag.center().x() - (IconSize + IconGap + textWidth) / 2;
+    painter.drawPixmap(QPointF(qRound(left), qRound(tag.center().y() - IconSize / 2.0)),
+                       CategoryIcons::pixmap(icon, color, IconSize, devicePixelRatio));
+    painter.drawText(QRectF(left + IconSize + IconGap, tag.top(), tag.right() - (left + IconSize + IconGap), tag.height()),
+                     Qt::AlignLeft | Qt::AlignVCenter, text);
 }
 
 void CategoryTag::paintEvent(QPaintEvent*) {
@@ -42,6 +69,5 @@ void CategoryTag::paintEvent(QPaintEvent*) {
     path.addRoundedRect(pill, pill.height() / 2, pill.height() / 2);
     painter.fillPath(path, swatch.background);
     painter.setFont(tagFont());
-    painter.setPen(swatch.text);
-    painter.drawText(pill, Qt::AlignCenter, name);
+    paintContent(painter, pill, name, swatch.text, icon, devicePixelRatioF());
 }

@@ -1,11 +1,12 @@
 #include "db/databasemanager.h"
 #include "category.h"
+#include "categoryicons.h"
 
 #include <QCoreApplication>
 
 // Category Implementation
-Category::Category(int id, const QString& name, const QString& type, const QString& color)
-    : categoryId(id), name(name), type(type), color(color) {}
+Category::Category(int id, const QString& name, const QString& type, const QString& color, const QString& icon)
+    : categoryId(id), name(name), type(type), color(color), icon(icon) {}
 
 int Category::getCategoryId() const {
     return categoryId;
@@ -21,6 +22,10 @@ QString Category::getType() const {
 
 QString Category::getColor() const {
     return color;
+}
+
+QString Category::getIcon() const {
+    return icon;
 }
 
 bool Category::isBuiltIn() const {
@@ -47,7 +52,8 @@ QString Category::getDisplayName() const {
 }
 
 bool CategoryDAO::addDefaultCategories(int userId) {
-    // Each with its own colour; the balance adjustments grey, Transfer slate. Red and pink are
+    // Each with its own colour and icon (CategoryIcons::defaultFor); the balance adjustments grey,
+    // Transfer slate. Red and pink are
     // left for the user's own. The built-in ones stay English in the data (displayCategoryName);
     // the others are named in the language of the texts and follow it until the user renames
     // them (StarterNames).
@@ -71,7 +77,8 @@ bool CategoryDAO::addDefaultCategories(int userId) {
     CategoryDAO dao(userId);
     for (const Default& category : defaults) {
         const QString name = category.starter ? QCoreApplication::translate("Category", category.starter) : category.builtIn;
-        if (dao.addCategory(Category(-1, name, category.type, category.color), QString(category.starter)) <= 0) {
+        const QString icon = CategoryIcons::defaultFor(category.starter ? QString(category.starter) : category.builtIn);
+        if (dao.addCategory(Category(-1, name, category.type, category.color, icon), QString(category.starter)) <= 0) {
             return false;
         }
     }
@@ -80,12 +87,14 @@ bool CategoryDAO::addDefaultCategories(int userId) {
 
 int CategoryDAO::addCategory(const Category& category, const QString& starter) {
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare("INSERT INTO categories (user_id, name, type, color, starter) VALUES (:user_id, :name, :type, :color, :starter)");
+    query.prepare("INSERT INTO categories (user_id, name, type, color, icon, starter) "
+                  "VALUES (:user_id, :name, :type, :color, :icon, :starter)");
     query.bindValue(":starter", starter.isEmpty() ? QVariant(QMetaType(QMetaType::QString)) : QVariant(starter));
     query.bindValue(":user_id", userId);
     query.bindValue(":name", category.getName());
     query.bindValue(":type", category.getType());
     query.bindValue(":color", category.getColor().isEmpty() ? QVariant(QMetaType(QMetaType::QString)) : QVariant(category.getColor()));
+    query.bindValue(":icon", category.getIcon().isEmpty() ? QVariant(QMetaType(QMetaType::QString)) : QVariant(category.getIcon()));
 
     if (!query.exec()) {
         qWarning() << "CategoryDAO::addCategory failed:" << query.lastError().text();
@@ -97,7 +106,7 @@ int CategoryDAO::addCategory(const Category& category, const QString& starter) {
 
 QList<Category> CategoryDAO::getAllCategories() {
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare("SELECT id, name, type, color FROM categories WHERE user_id = :user_id ORDER BY name COLLATE NOCASE");
+    query.prepare("SELECT id, name, type, color, icon FROM categories WHERE user_id = :user_id ORDER BY name COLLATE NOCASE");
     query.bindValue(":user_id", userId);
 
     QList<Category> categories;
@@ -107,7 +116,8 @@ QList<Category> CategoryDAO::getAllCategories() {
                 query.value("id").toInt(),
                 query.value("name").toString(),
                 query.value("type").toString(),
-                query.value("color").toString()));
+                query.value("color").toString(),
+                query.value("icon").toString()));
         }
     } else {
         handleError(query);
@@ -117,7 +127,7 @@ QList<Category> CategoryDAO::getAllCategories() {
 
 Category CategoryDAO::getCategoryById(int categoryId) {
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare("SELECT id, name, type, color FROM categories WHERE id = :id AND user_id = :user_id");
+    query.prepare("SELECT id, name, type, color, icon FROM categories WHERE id = :id AND user_id = :user_id");
     query.bindValue(":id", categoryId);
     query.bindValue(":user_id", userId);
 
@@ -125,8 +135,9 @@ Category CategoryDAO::getCategoryById(int categoryId) {
         return Category(
             query.value("id").toInt(),
             query.value("name").toString(),
-            query. value("type").toString(),
-            query.value("color").toString());
+            query.value("type").toString(),
+            query.value("color").toString(),
+            query.value("icon").toString());
     } else {
         handleError(query);
         return Category(-1, "", "");  // Return empty category on error
@@ -189,6 +200,19 @@ bool CategoryDAO::editCategory(int id, const QString& newName, const QString& ne
     query.bindValue(":name", newName);
     query.bindValue(":type", newType);
     query.bindValue(":color", newColor.isEmpty() ? QVariant(QMetaType(QMetaType::QString)) : QVariant(newColor));
+    query.bindValue(":id", id);
+    query.bindValue(":user_id", userId);
+    if (!query.exec()) {
+        handleError(query);
+        return false;
+    }
+    return query.numRowsAffected() == 1;
+}
+
+bool CategoryDAO::setIcon(int id, const QString& icon) {
+    QSqlQuery query(DatabaseManager::instance().database());
+    query.prepare("UPDATE categories SET icon = :icon WHERE id = :id AND user_id = :user_id");
+    query.bindValue(":icon", icon.isEmpty() ? QVariant(QMetaType(QMetaType::QString)) : QVariant(icon));
     query.bindValue(":id", id);
     query.bindValue(":user_id", userId);
     if (!query.exec()) {

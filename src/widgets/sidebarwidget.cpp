@@ -4,6 +4,7 @@
 #include "account.h"
 #include "budget.h"
 #include "categorycolors.h"
+#include "categoryicons.h"
 #include "settings.h"
 #include "theme.h"
 #include "user.h"
@@ -82,6 +83,9 @@ public:
     }
     void setTrailingIcon(const QString& name) { trailingIcon = name; update(); }
     void setDotColor(const QColor& color) { dotColor = color; update(); }   // Before the label; invalid = none
+    // A category's icon before the label instead of the dot, in the dot's colour (text colour without one)
+    void setCategoryIcon(const QString& name) { categoryIcon = name; update(); }
+    QString categoryIconName() const { return categoryIcon; }
     void setProgress(double fraction) { progress = fraction; updateGeometry(); update(); }
     void setAvatarInitials(const QString& initials) { avatarInitials = initials; update(); }
     void setMuted(bool isMuted) {
@@ -167,7 +171,12 @@ protected:
 
         // Category colour dot, then the label (section headers start in the icon column)
         int textX = (kind == Kind::SectionHeader) ? ICON_X : TEXT_X;
-        if (dotColor.isValid()) {
+        if (CategoryIcons::exists(categoryIcon)) {
+            constexpr int size = 14;
+            painter.drawPixmap(QPointF(textX - 3, (lineHeight - size) / 2.0),
+                               CategoryIcons::pixmap(categoryIcon, dotColor.isValid() ? dotColor : textColor, size, devicePixelRatioF()));
+            textX += 16;
+        } else if (dotColor.isValid()) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(dotColor);
             painter.drawEllipse(QRectF(textX, (lineHeight - 8) / 2.0, 8, 8));
@@ -200,6 +209,7 @@ private:
     QString trailingIcon;
     QString avatarInitials;
     QColor dotColor;
+    QString categoryIcon;
     double progress = -1.0;
     bool trailingNegative = false;
     bool muted = false;
@@ -555,6 +565,7 @@ void SidebarWidget::loadBudgets() {
         if (settings.isCategoryColorsInOverviewsEnabled() && !budget.categoryColor.isEmpty()) {
             item->setDotColor(CategoryColors::swatch(budget.categoryColor).solid);
         }
+        item->setCategoryIcon(budget.categoryIcon);
         budgetSection.bodyLayout->addWidget(item);
         connect(item, &QAbstractButton::clicked, this, showBudgetPage);
         budgetItems.append(item);

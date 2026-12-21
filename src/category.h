@@ -48,13 +48,15 @@ inline bool isRefund(const QString& transactionType, const QString& categoryType
 // Category Object
 class Category {
 public:
-    Category(int id, const QString& name, const QString& type, const QString& color = QString());
+    Category(int id, const QString& name, const QString& type, const QString& color = QString(),
+             const QString& icon = QString());
 
     int getCategoryId() const;
     QString getName() const;
     QString getDisplayName() const;  // displayCategoryName(getName())
     QString getType() const; // "income" or "expense"
     QString getColor() const; // Palette name (see CategoryColors), empty = neutral
+    QString getIcon() const;  // Icon name (see CategoryIcons), empty = none
     bool isBuiltIn() const;  // Balance adjustments and Transfer, which other features rely on: can't be renamed or deleted
     bool isBalanceAdjustment() const;   // Only the app sets these
 
@@ -63,6 +65,7 @@ private:
     QString name;
     QString type;
     QString color;
+    QString icon;
 };
 
 // How much a category is used, for the settings list and confirmations
@@ -84,6 +87,7 @@ public:
     Category getCategoryById(int categoryId);
     bool editCategory(int id, const QString &newName, const QString &newType);
     bool editCategory(int id, const QString &newName, const QString &newType, const QString &newColor);
+    bool setIcon(int id, const QString& icon);       // Empty = no icon
     bool deleteCategory(int categoryId);             // Fails while transactions or budgets use it
 
     QHash<int, CategoryUsage> usage();

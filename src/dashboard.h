@@ -21,6 +21,7 @@ struct CategorySpending {
     QString categoryName;
     Cents spentCents = 0;
     QString categoryColor;                           // Palette name, empty = neutral
+    QString categoryIcon;                            // Icon name, empty = none
 };
 
 struct RecentTransaction {
@@ -30,6 +31,7 @@ struct RecentTransaction {
     QString categoryName;                            // Empty without a category
     Cents signedCents = 0;                           // Income positive, expenses negative
     QString categoryColor;
+    QString categoryIcon;                            // Icon name, empty = none
 };
 
 // What the dashboard shows for a user, all relative to "today"

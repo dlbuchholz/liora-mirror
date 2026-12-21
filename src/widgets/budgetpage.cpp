@@ -5,6 +5,7 @@
 #include "periodpicker.h"
 #include "report.h"
 #include "categorycolors.h"
+#include "categoryicons.h"
 #include "category.h"
 #include "emptystate.h"
 #include "icons.h"
@@ -114,9 +115,16 @@ protected:
         const int tagWidth = smallMetrics.horizontalAdvance(tag) + 16;
         const QString count = countText(budget.transactionCount);
         const int countWidth = smallMetrics.horizontalAdvance(count);
-        // The category's colour as a dot before the name
+        // The category's icon before the name, in its colour; without one the colour as a dot
         int nameLeft = topLine.left();
-        if (settings.isCategoryColorsInOverviewsEnabled() && !budget.categoryColor.isEmpty()) {
+        const bool colored = settings.isCategoryColorsInOverviewsEnabled() && !budget.categoryColor.isEmpty();
+        if (CategoryIcons::exists(budget.categoryIcon)) {
+            constexpr int size = 16;
+            const QColor tint = colored ? CategoryColors::swatch(budget.categoryColor).solid : colors.textSecondary;
+            painter.drawPixmap(QPointF(nameLeft, topLine.center().y() - size / 2.0),
+                               CategoryIcons::pixmap(budget.categoryIcon, tint, size, painter.device()->devicePixelRatioF()));
+            nameLeft += size + 7;
+        } else if (colored) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(CategoryColors::swatch(budget.categoryColor).solid);
             painter.drawEllipse(QRectF(nameLeft, topLine.center().y() - 4, 9, 9));

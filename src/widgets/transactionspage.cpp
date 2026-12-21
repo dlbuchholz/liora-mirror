@@ -1,4 +1,6 @@
 #include "transactionspage.h"
+#include "categoryicons.h"
+#include "categorytag.h"
 #include "applocale.h"
 #include "amountcolor.h"
 #include "report.h"
@@ -106,15 +108,16 @@ public:
         const QString category = index.data(TransactionListModel::CategoryRole).toString();
         if (!category.isEmpty()) {
             painter->setFont(smallFont);
-            const QString text = smallMetrics.elidedText(displayCategoryName(category), Qt::ElideRight, categoryWidth - 16);
-            const int pillWidth = smallMetrics.horizontalAdvance(text) + 16;
+            const QString icon = index.data(TransactionListModel::CategoryIconRole).toString();
+            const int iconWidth = CategoryTag::iconWidth(icon);
+            const QString text = smallMetrics.elidedText(displayCategoryName(category), Qt::ElideRight, categoryWidth - 16 - iconWidth);
+            const int pillWidth = smallMetrics.horizontalAdvance(text) + 16 + iconWidth;
             const QRectF pill(right - categoryWidth, row.center().y() - 10, pillWidth, 20);
             QPainterPath pillPath;
             pillPath.addRoundedRect(pill, 10, 10);
             const CategoryColors::Swatch swatch = CategoryColors::swatch(index.data(TransactionListModel::CategoryColorRole).toString());
             painter->fillPath(pillPath, swatch.background);
-            painter->setPen(swatch.text);
-            painter->drawText(pill, Qt::AlignCenter, text);
+            CategoryTag::paintContent(*painter, pill, text, swatch.text, icon, painter->device()->devicePixelRatioF());
         }
         right -= categoryWidth + 12;
 
@@ -633,10 +636,12 @@ void TransactionsPage::reload() {
     categories = categoryDao.getAllCategories();
     QHash<int, QString> categoryNames;
     QHash<int, QString> categoryColors;
+    QHash<int, QString> categoryIcons;
     QHash<int, QString> categoryTypes;
     for (const Category& category : categories) {
         categoryNames.insert(category.getCategoryId(), category.getName());
         categoryColors.insert(category.getCategoryId(), category.getColor());
+        categoryIcons.insert(category.getCategoryId(), category.getIcon());
         categoryTypes.insert(category.getCategoryId(), category.getType());
     }
 
@@ -659,6 +664,7 @@ void TransactionsPage::reload() {
 
     delegate->showAccountColumn = showingUnassigned || accountId == ALL_ACCOUNTS;
     model->setCategoryColors(categoryColors);
+    model->setCategoryIcons(categoryIcons);
     model->setCategoryTypes(categoryTypes);
     model->setTransactions(transactions, accountNames, categoryNames);
     populateCategoryFilter();
@@ -698,7 +704,7 @@ void TransactionsPage::populateCategoryFilter() {
     categoryFilter->clear();
     categoryFilter->addItem(tr("All categories"), TransactionFilter::ANY_CATEGORY);
     for (const Category& category : categories) {
-        categoryFilter->addItem(category.getDisplayName(), category.getCategoryId());
+        categoryFilter->addItem(CategoryIcons::forCategory(category.getIcon(), category.getColor()), category.getDisplayName(), category.getCategoryId());
     }
     categoryFilter->addItem(tr("No category"), TransactionFilter::NO_CATEGORY);
     const int index = categoryFilter->findData(selected);
@@ -709,7 +715,8 @@ void TransactionsPage::populateCategoryFilter() {
     menu->clear();
     for (const Category& category : categories) {
         const int categoryId = category.getCategoryId();
-        menu->addAction(category.getDisplayName(), this, [this, categoryId]() { setCategoryForSelection(categoryId); });
+        menu->addAction(CategoryIcons::forCategory(category.getIcon(), category.getColor()), category.getDisplayName(), this,
+                        [this, categoryId]() { setCategoryForSelection(categoryId); });
     }
     menu->addSeparator();
     menu->addAction(tr("No category"), this, [this]() { setCategoryForSelection(TransactionFilter::NO_CATEGORY); });

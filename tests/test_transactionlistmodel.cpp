@@ -54,6 +54,17 @@ private slots:
         QCOMPARE(model.indexForTransaction(3).data(TransactionListModel::CategoryRole).toString(), QString());
     }
 
+    void exposesCategoryColoursAndIcons() {
+        TransactionListModel model;
+        load(model);
+        model.setCategoryColors({{4, "amber"}});
+        model.setCategoryIcons({{4, "shopping-cart"}});
+        const QModelIndex rewe = model.indexForTransaction(1);
+        QCOMPARE(rewe.data(TransactionListModel::CategoryColorRole).toString(), QString("amber"));
+        QCOMPARE(rewe.data(TransactionListModel::CategoryIconRole).toString(), QString("shopping-cart"));
+        QCOMPARE(model.indexForTransaction(3).data(TransactionListModel::CategoryIconRole).toString(), QString());   // No category
+    }
+
     void totalsFollowFilter() {
         TransactionListModel model;
         load(model);

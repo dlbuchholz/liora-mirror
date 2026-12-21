@@ -1,9 +1,11 @@
 #include "dashboardpage.h"
+#include "categorytag.h"
 #include "applocale.h"
 #include "amountcolor.h"
 #include "budget.h"
 #include "category.h"
 #include "categorycolors.h"
+#include "categoryicons.h"
 #include "icons.h"
 #include "settings.h"
 #include "theme.h"
@@ -86,6 +88,7 @@ public:
     QColor valueColor;                               // Invalid = secondary text
     QColor barColor;
     QColor dotColor;                                 // Category colour before the name; invalid = none
+    QString icon;                                    // Category icon instead of the dot, in its colour (see CategoryIcons)
 
 protected:
     void paintEvent(QPaintEvent*) override {
@@ -100,7 +103,12 @@ protected:
         painter.drawText(line, Qt::AlignRight | Qt::AlignVCenter, value);
         const int valueWidth = fontMetrics().horizontalAdvance(value);
         int nameLeft = 0;
-        if (dotColor.isValid()) {
+        if (CategoryIcons::exists(icon)) {
+            constexpr int size = 14;
+            painter.drawPixmap(QPointF(line.left(), line.center().y() - size / 2.0 + 0.5),
+                               CategoryIcons::pixmap(icon, dotColor.isValid() ? dotColor : colors.textSecondary, size, devicePixelRatioF()));
+            nameLeft = size + 6;
+        } else if (dotColor.isValid()) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(dotColor);
             painter.drawEllipse(QRectF(line.left(), line.center().y() - 3.5, 8, 8));
@@ -161,15 +169,16 @@ protected:
         const int pillArea = 150;
         if (!transaction.categoryName.isEmpty()) {
             painter.setFont(smallFont);
-            const QString text = smallMetrics.elidedText(displayCategoryName(transaction.categoryName), Qt::ElideRight, pillArea - 16);
-            const int pillWidth = smallMetrics.horizontalAdvance(text) + 16;
+            const int iconWidth = CategoryTag::iconWidth(transaction.categoryIcon);
+            const QString text = smallMetrics.elidedText(displayCategoryName(transaction.categoryName), Qt::ElideRight,
+                                                         pillArea - 16 - iconWidth);
+            const int pillWidth = smallMetrics.horizontalAdvance(text) + 16 + iconWidth;
             const QRectF pill(right - pillWidth, content.center().y() - 10, pillWidth, 20);
             QPainterPath pillPath;
             pillPath.addRoundedRect(pill, 10, 10);
             const CategoryColors::Swatch swatch = CategoryColors::swatch(transaction.categoryColor);
             painter.fillPath(pillPath, swatch.background);
-            painter.setPen(swatch.text);
-            painter.drawText(pill, Qt::AlignCenter, text);
+            CategoryTag::paintContent(painter, pill, text, swatch.text, transaction.categoryIcon, devicePixelRatioF());
         }
         right -= pillArea + 12;
 
@@ -636,6 +645,7 @@ void DashboardPage::updateBudgets() {
         if (settings.isCategoryColorsInOverviewsEnabled() && !budget.categoryColor.isEmpty()) {
             row->dotColor = CategoryColors::swatch(budget.categoryColor).solid;
         }
+        row->icon = budget.categoryIcon;
         connect(row, &QAbstractButton::clicked, this, &DashboardPage::budgetRequested);
         budgetLayout->addWidget(row);
     }
@@ -676,6 +686,7 @@ void DashboardPage::updateCategories() {
         } else {
             row->barColor = Theme::colors().textMuted;   // Neutral bars, no dots
         }
+        row->icon = spending.categoryIcon;
         row->setToolTip(tr("Show %1 transactions this month").arg(spending.categoryName));
         const int categoryId = spending.categoryId;
         connect(row, &QAbstractButton::clicked, this, [this, categoryId]() { emit categoryRequested(categoryId); });

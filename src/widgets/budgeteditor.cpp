@@ -1,4 +1,5 @@
 #include "budgeteditor.h"
+#include "categoryicons.h"
 #include "applocale.h"
 #include "icons.h"
 #include "settings.h"
@@ -172,7 +173,7 @@ void BudgetEditor::newBudget(const QDate& newMonth, const QList<Category>& categ
     titleLabel->setText(tr("New budget"));
     categoryCombo->clear();
     for (const Category& category : categories) {
-        categoryCombo->addItem(category.getDisplayName(), category.getCategoryId());
+        categoryCombo->addItem(CategoryIcons::forCategory(category.getIcon(), category.getColor()), category.getDisplayName(), category.getCategoryId());
     }
     categoryCombo->setCurrentIndex(qMax(0, categoryCombo->findData(selectedCategoryId)));
     categoryCombo->show();

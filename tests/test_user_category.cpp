@@ -51,6 +51,36 @@ private slots:
         QCOMPARE(UserDAO().findUserIdByUsername("new"), -1);
     }
 
+    void aNewUsersCategoriesHaveTheirIcons() {
+        QHash<QString, QString> icons;
+        for (const Category& category : CategoryDAO(1).getAllCategories()) icons.insert(category.getName(), category.getIcon());
+        QCOMPARE(icons.value("Groceries"), QString("shopping-cart"));
+        QCOMPARE(icons.value("Rent"), QString("home"));
+        QCOMPARE(icons.value("Salary"), QString("briefcase"));
+        QCOMPARE(icons.value(TransferCategory), QString("arrows-exchange"));
+        QCOMPARE(icons.value(InitialBalanceCategory), QString("flag"));
+        QCOMPARE(icons.value(BalanceCorrectionCategory), QString("adjustments-horizontal"));
+    }
+
+    void aCategoryKeepsItsIcon() {
+        CategoryDAO dao(1);
+        const int id = dao.addCategory(Category(-1, "Fuel", "expense", "amber", "gas-station"));
+        QVERIFY(id > 0);
+        QCOMPARE(dao.getCategoryById(id).getIcon(), QString("gas-station"));
+        QVERIFY(dao.editCategory(id, "Petrol", "expense", "coral"));                 // Editing leaves the icon
+        QCOMPARE(dao.getCategoryById(id).getIcon(), QString("gas-station"));
+        QVERIFY(dao.setIcon(id, "car"));
+        QCOMPARE(dao.getCategoryById(id).getIcon(), QString("car"));
+        QVERIFY(dao.setIcon(id, ""));                                                // No icon
+        QCOMPARE(dao.getCategoryById(id).getIcon(), QString());
+        QSqlQuery query(DatabaseManager::instance().database());
+        QVERIFY(query.exec(QString("SELECT icon IS NULL FROM categories WHERE id = %1").arg(id)) && query.next());
+        QVERIFY(query.value(0).toBool());                                            // Stored as NULL, not ''
+        QVERIFY(!CategoryDAO(2).setIcon(id, "car"));                                 // Not another user's
+        const int plain = dao.addCategory(Category(-1, "Misc", "expense"));
+        QCOMPARE(dao.getCategoryById(plain).getIcon(), QString());
+    }
+
     void categoryChangesThatCantBeSavedChangeNothing() {
         CategoryDAO dao(1);
         const int from = dao.addCategory(Category(-1, "Travel", "expense"));

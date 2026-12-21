@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include <functional>
+#include <optional>
 #include "category.h"
 
 class CategoryTag;
@@ -11,12 +12,13 @@ class QComboBox;
 class QFrame;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QToolButton;
 class QVBoxLayout;
 
 // Settings section listing the categories with their colour tags. A row opens an inline
-// editor (name, type, colour, merge, delete). Changes are saved right away.
+// editor (name, type, colour, icon, merge, delete). Changes are saved right away.
 class CategoriesSettings : public QWidget {
     Q_OBJECT
 
@@ -41,7 +43,10 @@ private:
     void closeEditor();
     void selectColor(const QString& color);
     QString selectedColor() const;
-    void updatePreview(const QString& color);        // The preview tags in this colour, with the typed name
+    void updatePreview(const QString& color);        // The preview tags in this colour, with the typed name and the icon
+    void selectIcon(const QString& icon, bool byUser);   // byUser: no more suggestions from the name
+    void updateIconButton();                         // Its icon in the chosen colour
+    QColor iconTint() const;
     void save();
     void mergeInto(int intoId);
     void remove();
@@ -63,6 +68,11 @@ private:
     QLineEdit* nameEdit = nullptr;
     QComboBox* typeCombo = nullptr;
     QButtonGroup* colorGroup = nullptr;
+    QToolButton* iconButton = nullptr;
+    QMenu* iconMenu = nullptr;
+    QString chosenIcon;                              // Empty = no icon; kept as it is when this version doesn't know it
+    bool iconChosenByUser = false;                   // New categories: suggest one from the name until then
+    std::optional<QString> hoveredIcon;              // In the picker, previewed
     QList<CategoryTag*> previewTags;                 // Light theme, dark theme
     QLabel* usageLabel = nullptr;
     QLabel* errorLabel = nullptr;

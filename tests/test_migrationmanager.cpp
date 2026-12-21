@@ -302,6 +302,30 @@ private slots:
         QVERIFY(column("SELECT version FROM schema_migrations").isEmpty());
     }
 
+    // 003 gives the starter categories the user hasn't renamed, and the built-in ones, the icons a
+    // new user's have; the user's own and renamed ones stay without
+    void upgradedCategoriesGetTheirIcons() {
+        TestFolder root;
+        QVERIFY(root.isValid());
+        QVERIFY(TestDbFixture::createAtVersion(root.filePath("db.sqlite"), 2));
+        QSqlQuery query(DatabaseManager::instance().database());
+        for (const char* sql : {
+                 "INSERT INTO users (id, username, name) VALUES (1, 'anna', 'Anna')",
+                 "INSERT INTO categories (user_id, name, type, starter) VALUES (1, 'Lebensmittel', 'expense', 'Groceries')",
+                 "INSERT INTO categories (user_id, name, type, starter) VALUES (1, 'Salary', 'income', 'Salary')",
+                 "INSERT INTO categories (user_id, name, type, starter) VALUES (1, 'Wohnung', 'expense', NULL)",   // Was Rent
+                 "INSERT INTO categories (user_id, name, type) VALUES (1, 'Holidays', 'expense')",
+                 "INSERT INTO categories (user_id, name, type) VALUES (1, 'Transfer', 'income')",
+                 "INSERT INTO categories (user_id, name, type) VALUES (1, 'Initial balance', 'income')",
+                 "INSERT INTO categories (user_id, name, type) VALUES (1, 'Balance correction', 'income')"}) {
+            QVERIFY2(query.exec(sql), qPrintable(query.lastError().text() + "\n" + sql));
+        }
+        QVERIFY(MigrationManager(BuiltInMigrations).applyMigrations());
+        QCOMPARE(column("SELECT name || '=' || COALESCE(icon, '') FROM categories ORDER BY id"),
+                 QStringList({"Lebensmittel=shopping-cart", "Salary=briefcase", "Wohnung=", "Holidays=",
+                              "Transfer=arrows-exchange", "Initial balance=flag", "Balance correction=adjustments-horizontal"}));
+    }
+
     void partiallyInitializedVersionOneCanRecover() {
         TestFolder root;
         QVERIFY(root.isValid());

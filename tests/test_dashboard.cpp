@@ -110,6 +110,8 @@ private slots:
         QCOMPARE(recent[1].categoryName, QString("Groceries"));
         QCOMPARE(recent[1].signedCents, Cents(-200));
         QCOMPARE(recent[2].payee, QString("First"));
+        QCOMPARE(recent[1].categoryIcon, QString("shopping-cart"));       // Groceries' default
+        QCOMPARE(recent[0].categoryIcon, QString());
     }
 
     void startingBalancesArentIncomeOrSpending() {

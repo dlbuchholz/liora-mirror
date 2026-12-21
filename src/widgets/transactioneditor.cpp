@@ -1,4 +1,5 @@
 #include "transactioneditor.h"
+#include "categoryicons.h"
 #include "icons.h"
 #include "settings.h"
 #include "theme.h"
@@ -433,7 +434,7 @@ void TransactionEditor::populateCategories(int selectedCategoryId) {
         // Balance adjustments and transfers go either way, so they're offered for both types
         if (!isMoneyBack(category) && (category.getType() == currentType() || category.getCategoryId() == selectedCategoryId
                                        || isUncountedCategory(category.getName()))) {
-            categoryCombo->addItem(category.getDisplayName(), category.getCategoryId());
+            categoryCombo->addItem(CategoryIcons::forCategory(category.getIcon(), category.getColor()), category.getDisplayName(), category.getCategoryId());
         }
     }
     if (std::any_of(categories.cbegin(), categories.cend(), isMoneyBack)) {
@@ -445,7 +446,9 @@ void TransactionEditor::populateCategories(int selectedCategoryId) {
         heading->setToolTip(tr("Money back for something you spent, like a refund or a reimbursement: "
                                "it lowers that category's spending"));
         for (const Category& category : categories) {
-            if (isMoneyBack(category)) categoryCombo->addItem(category.getDisplayName(), category.getCategoryId());
+            if (isMoneyBack(category)) {
+                categoryCombo->addItem(CategoryIcons::forCategory(category.getIcon(), category.getColor()), category.getDisplayName(), category.getCategoryId());
+            }
         }
     }
     const int index = categoryCombo->findData(selectedCategoryId);

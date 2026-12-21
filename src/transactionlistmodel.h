@@ -43,7 +43,8 @@ public:
         CollapsedRole,                               // Day headers: the day is folded
         DayCountRole,                                // Day headers: transactions on that day
         DayNetRole,                                  // Day headers: income minus expenses of that day, in cents
-        CategoryColorRole                            // Palette name of the category (see CategoryColors)
+        CategoryColorRole,                           // Palette name of the category (see CategoryColors)
+        CategoryIconRole                             // Icon name of the category (see CategoryIcons), empty = none
     };
 
     struct Totals {
@@ -61,6 +62,7 @@ public:
                          const QHash<int, QString>& accountNames,
                          const QHash<int, QString>& categoryNames);
     void setCategoryColors(const QHash<int, QString>& colors);   // Category ID -> palette name
+    void setCategoryIcons(const QHash<int, QString>& icons);     // Category ID -> icon name
     void setCategoryTypes(const QHash<int, QString>& types);     // Category ID -> "income" or "expense", for refunds
     void setFilter(const TransactionFilter& filter);
     const TransactionFilter& filter() const;
@@ -93,6 +95,7 @@ private:
     QHash<int, QString> accountNames;
     QHash<int, QString> categoryNames;
     QHash<int, QString> categoryColors;
+    QHash<int, QString> categoryIcons;
     QHash<int, QString> categoryTypes;
     TransactionFilter currentFilter;
     QSet<QDate> collapsedDays;
