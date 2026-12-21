@@ -1,15 +1,15 @@
-<!-- Measured at ee8d4f73dc79b6ec03250801f634e61d7a5606b5 by scripts/coverage.sh -->
+<!-- Measured at f45b23aa1e53032c2cd5dfe5909777202bd862b9 by scripts/coverage.sh -->
 # Test coverage
 
 ![Coverage](docs/coverage-badge.svg)
 
-**99%** · 14457 / 14662 lines · 51 test suites · 786 test cases · 2026-11-23 · `ee8d4f7`
+**98%** · 14635 / 14890 lines · 52 test suites · 796 test cases · 2026-12-21 · `f45b23a`
 
 ## Files
 
 | File | Coverage | Lines | Covered by |
 |---|---:|---:|---|
-| [src/main.cpp](src/main.cpp) | 0% | 0 / 76 | *none* |
+| [src/main.cpp](src/main.cpp) | 0% | 0 / 77 | *none* |
 | [src/categorycolors.cpp](src/categorycolors.cpp) | 55% | 23 / 42 | applyrulesdialog, balance, budgetcharts and 10 more |
 | [src/db/databasemanager.cpp](src/db/databasemanager.cpp) | 74% | 35 / 47 | aboutwidget, account, addaccountwidget and 36 more |
 | [src/language.cpp](src/language.cpp) | 83% | 57 / 69 | applocale, branding, budgetpage and 7 more |
@@ -17,28 +17,31 @@
 | [src/rule.h](src/rule.h) | 86% | 6 / 7 | applyrulesdialog, balance, csvimport and 6 more |
 | [src/namemigration.cpp](src/namemigration.cpp) | 88% | 84 / 95 | namemigration |
 | [src/commandline.cpp](src/commandline.cpp) | 89% | 17 / 19 | commandline |
-| [src/applocale.cpp](src/applocale.cpp) | 91% | 48 / 53 | applocale, applyrulesdialog, balance and 17 more |
-| [src/db/backup.cpp](src/db/backup.cpp) | 96% | 166 / 173 | backup, backupbeforeupdate, databasesession and 6 more |
+| [src/applocale.cpp](src/applocale.cpp) | 91% | 48 / 53 | applocale, applyrulesdialog, backupbeforeupdate and 18 more |
+| [src/db/backup.cpp](src/db/backup.cpp) | 96% | 172 / 179 | backup, backupbeforeupdate, databasesession and 6 more |
+| [src/dialog/startupdatabasedialog.cpp](src/dialog/startupdatabasedialog.cpp) | 96% | 114 / 119 | backupbeforeupdate |
 | [src/mainwindow.cpp](src/mainwindow.cpp) | 97% | 145 / 149 | mainwindow, rendering |
 | [src/widgets/categorytag.cpp](src/widgets/categorytag.cpp) | 97% | 34 / 35 | applyrulesdialog, balance, categorysettings and 4 more |
 | [src/db/migrationmanager.cpp](src/db/migrationmanager.cpp) | 98% | 143 / 146 | aboutwidget, account, addaccountwidget and 35 more |
 | [src/systeminfo.cpp](src/systeminfo.cpp) | 98% | 58 / 59 | aboutwidget, branding, commandline and 6 more |
+| [src/widgets/reportspage.cpp](src/widgets/reportspage.cpp) | 98% | 1944 / 1989 | mainwindow, rendering, reportspage |
 | [src/dashboard.cpp](src/dashboard.cpp) | 99% | 93 / 94 | balance, dashboard, dashboardpage and 3 more |
+| [src/db/databasesession.cpp](src/db/databasesession.cpp) | 99% | 138 / 140 | backupbeforeupdate, databasesession, restore and 5 more |
 | [src/dialog/applyrulesdialog.cpp](src/dialog/applyrulesdialog.cpp) | 99% | 108 / 109 | applyrulesdialog, rendering, rulessettings |
 | [src/dialog/balancecorrectiondialog.cpp](src/dialog/balancecorrectiondialog.cpp) | 99% | 96 / 97 | balance, rendering, transactionspage |
 | [src/dialog/balanceentriesdialog.cpp](src/dialog/balanceentriesdialog.cpp) | 99% | 199 / 201 | balance, transactionspage |
 | [src/dialog/importmanagerdialog.cpp](src/dialog/importmanagerdialog.cpp) | 99% | 1057 / 1063 | balance, csvimport, rendering, transactionspage |
 | [src/dialog/rawsettingsdialog.cpp](src/dialog/rawsettingsdialog.cpp) | 99% | 81 / 82 | rawsettingsdialog, settingspage |
-| [src/icons.cpp](src/icons.cpp) | 99% | 104 / 105 | aboutwidget, branding, budgetpage and 11 more |
+| [src/icons.cpp](src/icons.cpp) | 99% | 104 / 105 | aboutwidget, backupbeforeupdate, branding and 13 more |
 | [src/report.cpp](src/report.cpp) | 99% | 484 / 491 | budgetpage, mainwindow, rendering and 4 more |
 | [src/rule.cpp](src/rule.cpp) | 99% | 461 / 465 | applyrulesdialog, balance, csvimport and 7 more |
 | [src/spreadsheet.cpp](src/spreadsheet.cpp) | 99% | 340 / 344 | balance, csvimport, spreadsheet |
-| [src/theme.h](src/theme.h) | 99% | 192 / 193 | aboutwidget, applyrulesdialog, backup and 21 more |
+| [src/theme.h](src/theme.h) | 99% | 248 / 251 | aboutwidget, applyrulesdialog, backup and 23 more |
 | [src/transactionlistmodel.cpp](src/transactionlistmodel.cpp) | 99% | 169 / 170 | mainwindow, rendering, transactionlistmodel, transactionspage |
 | [src/widgets/aboutwidget.cpp](src/widgets/aboutwidget.cpp) | 99% | 99 / 100 | aboutwidget, branding, mainwindow and 2 more |
 | [src/widgets/accounttypessettings.cpp](src/widgets/accounttypessettings.cpp) | 99% | 133 / 134 | categorysettings, mainwindow, rendering, settingspage |
 | [src/widgets/budgetcharts.cpp](src/widgets/budgetcharts.cpp) | 99% | 355 / 357 | budgetcharts, reportspage |
-| [src/widgets/sidebarwidget.cpp](src/widgets/sidebarwidget.cpp) | 99% | 473 / 476 | mainwindow, rendering, sidebarwidget |
+| [src/widgets/sidebarwidget.cpp](src/widgets/sidebarwidget.cpp) | 99% | 479 / 482 | mainwindow, rendering, sidebarwidget |
 | [src/account.cpp](src/account.cpp) | 100% | 261 / 262 | account, addaccountwidget, applyrulesdialog and 27 more |
 | [src/amountcolor.h](src/amountcolor.h) | 100% | 5 / 5 | budgetpage, dashboardpage, rendering, transactionspage |
 | [src/balance.cpp](src/balance.cpp) | 100% | 84 / 84 | balance, csvimport, databasefailures and 5 more |
@@ -52,7 +55,6 @@
 | [src/csvparser.cpp](src/csvparser.cpp) | 100% | 36 / 36 | balance, csvimport, csvparser |
 | [src/dashboard.h](src/dashboard.h) | 100% | 1 / 1 | dashboard, dashboardpage, mainwindow, rendering |
 | [src/db/databasemanager.h](src/db/databasemanager.h) | 100% | 1 / 1 | applyrulesdialog, balance, budgetcharts and 15 more |
-| [src/db/databasesession.cpp](src/db/databasesession.cpp) | 100% | 125 / 125 | backupbeforeupdate, databasesession, restore and 5 more |
 | [src/db/migrationmanager.h](src/db/migrationmanager.h) | 100% | 1 / 1 | databasesession, migrationmanager, startwindow |
 | [src/dialog/applyrulesdialog.h](src/dialog/applyrulesdialog.h) | 100% | 1 / 1 | applyrulesdialog, rendering, rulessettings |
 | [src/dialog/balancecorrectiondialog.h](src/dialog/balancecorrectiondialog.h) | 100% | 1 / 1 | balance, rendering, transactionspage |
@@ -65,6 +67,7 @@
 | [src/dialog/rawsettingsdialog.h](src/dialog/rawsettingsdialog.h) | 100% | 1 / 1 | rawsettingsdialog, settingspage |
 | [src/dialog/renamedpayeesdialog.cpp](src/dialog/renamedpayeesdialog.cpp) | 100% | 87 / 87 | databasefailures, rulessettings |
 | [src/dialog/renamedpayeesdialog.h](src/dialog/renamedpayeesdialog.h) | 100% | 2 / 2 | databasefailures, rulessettings |
+| [src/dialog/startupdatabasedialog.h](src/dialog/startupdatabasedialog.h) | 100% | 1 / 1 | backupbeforeupdate |
 | [src/mainwindow.h](src/mainwindow.h) | 100% | 1 / 1 | mainwindow |
 | [src/money.cpp](src/money.cpp) | 100% | 30 / 30 | account, addaccountwidget, applyrulesdialog and 23 more |
 | [src/report.h](src/report.h) | 100% | 11 / 11 | budgetpage, mainwindow, rendering and 4 more |
@@ -88,7 +91,7 @@
 | [src/widgets/budgetdetail.h](src/widgets/budgetdetail.h) | 100% | 2 / 2 | budgetpage |
 | [src/widgets/budgeteditor.cpp](src/widgets/budgeteditor.cpp) | 100% | 197 / 197 | budgetpage, mainwindow, rendering |
 | [src/widgets/budgeteditor.h](src/widgets/budgeteditor.h) | 100% | 1 / 1 | budgetpage, mainwindow, rendering |
-| [src/widgets/budgetpage.cpp](src/widgets/budgetpage.cpp) | 100% | 445 / 445 | budgetpage, mainwindow, rendering |
+| [src/widgets/budgetpage.cpp](src/widgets/budgetpage.cpp) | 100% | 449 / 449 | budgetpage, mainwindow, rendering |
 | [src/widgets/budgetpage.h](src/widgets/budgetpage.h) | 100% | 2 / 2 | budgetpage, mainwindow, rendering |
 | [src/widgets/categoriessettings.cpp](src/widgets/categoriessettings.cpp) | 100% | 414 / 414 | categorysettings, mainwindow, rendering, settingspage |
 | [src/widgets/categoriessettings.h](src/widgets/categoriessettings.h) | 100% | 1 / 1 | categorysettings, mainwindow, rendering, settingspage |
@@ -97,22 +100,21 @@
 | [src/widgets/dashboardpage.h](src/widgets/dashboardpage.h) | 100% | 1 / 1 | dashboardpage, mainwindow, rendering |
 | [src/widgets/emptystate.cpp](src/widgets/emptystate.cpp) | 100% | 17 / 17 | budgetpage, categorysettings, mainwindow and 5 more |
 | [src/widgets/periodpicker.cpp](src/widgets/periodpicker.cpp) | 100% | 196 / 196 | budgetpage, mainwindow, rendering and 2 more |
-| [src/widgets/reportspage.cpp](src/widgets/reportspage.cpp) | 100% | 1984 / 1989 | mainwindow, rendering, reportspage |
 | [src/widgets/reportspage.h](src/widgets/reportspage.h) | 100% | 4 / 4 | mainwindow, rendering, reportspage |
 | [src/widgets/rulessettings.cpp](src/widgets/rulessettings.cpp) | 100% | 597 / 598 | mainwindow, rendering, rulessettings, settingspage |
 | [src/widgets/rulessettings.h](src/widgets/rulessettings.h) | 100% | 2 / 2 | mainwindow, rendering, rulessettings, settingspage |
 | [src/widgets/settingspage.cpp](src/widgets/settingspage.cpp) | 100% | 434 / 434 | mainwindow, rendering, settingspage |
 | [src/widgets/settingspage.h](src/widgets/settingspage.h) | 100% | 1 / 1 | mainwindow, rendering, settingspage |
 | [src/widgets/sidebarwidget.h](src/widgets/sidebarwidget.h) | 100% | 2 / 2 | mainwindow, rendering, sidebarwidget |
-| [src/widgets/transactioneditor.cpp](src/widgets/transactioneditor.cpp) | 100% | 387 / 388 | mainwindow, rendering, transactionspage |
+| [src/widgets/transactioneditor.cpp](src/widgets/transactioneditor.cpp) | 100% | 400 / 401 | mainwindow, rendering, transactionspage |
 | [src/widgets/transactioneditor.h](src/widgets/transactioneditor.h) | 100% | 1 / 1 | mainwindow, rendering, transactionspage |
-| [src/widgets/transactionspage.cpp](src/widgets/transactionspage.cpp) | 100% | 831 / 833 | mainwindow, rendering, transactionspage |
+| [src/widgets/transactionspage.cpp](src/widgets/transactionspage.cpp) | 100% | 836 / 838 | mainwindow, rendering, transactionspage |
 | [src/widgets/transactionspage.h](src/widgets/transactionspage.h) | 100% | 1 / 1 | mainwindow, rendering, transactionspage |
 | [src/widgets/wraplabel.cpp](src/widgets/wraplabel.cpp) | 100% | 22 / 22 | dashboardpage, mainwindow, rendering, wraplabel |
 
 ## Not covered yet
 
-- **src/main.cpp** (76 lines): [27–30](src/main.cpp#L27-L30), [32](src/main.cpp#L32), [34–37](src/main.cpp#L34-L37), [40–42](src/main.cpp#L40-L42), [45–51](src/main.cpp#L45-L51), [53–54](src/main.cpp#L53-L54), [56–57](src/main.cpp#L56-L57), [60–63](src/main.cpp#L60-L63), [65–66](src/main.cpp#L65-L66), [69](src/main.cpp#L69), [71](src/main.cpp#L71), [73–74](src/main.cpp#L73-L74), [77–78](src/main.cpp#L77-L78), [80–82](src/main.cpp#L80-L82), [86–87](src/main.cpp#L86-L87), [91](src/main.cpp#L91), [93–95](src/main.cpp#L93-L95), [98–101](src/main.cpp#L98-L101), [103](src/main.cpp#L103), [106–116](src/main.cpp#L106-L116), [118–120](src/main.cpp#L118-L120), [122–124](src/main.cpp#L122-L124), [126–130](src/main.cpp#L126-L130), [132–136](src/main.cpp#L132-L136)
+- **src/main.cpp** (77 lines): [28–31](src/main.cpp#L28-L31), [33](src/main.cpp#L33), [35–38](src/main.cpp#L35-L38), [41–43](src/main.cpp#L41-L43), [46–50](src/main.cpp#L46-L50), [52–56](src/main.cpp#L52-L56), [58–59](src/main.cpp#L58-L59), [62–65](src/main.cpp#L62-L65), [67–68](src/main.cpp#L67-L68), [71](src/main.cpp#L71), [73](src/main.cpp#L73), [75–76](src/main.cpp#L75-L76), [79–80](src/main.cpp#L79-L80), [82–84](src/main.cpp#L82-L84), [88–89](src/main.cpp#L88-L89), [93](src/main.cpp#L93), [95](src/main.cpp#L95), [98–100](src/main.cpp#L98-L100), [102–104](src/main.cpp#L102-L104), [106](src/main.cpp#L106), [109–119](src/main.cpp#L109-L119), [121–123](src/main.cpp#L121-L123), [125–127](src/main.cpp#L125-L127), [129–133](src/main.cpp#L129-L133), [135–139](src/main.cpp#L135-L139)
 - **src/categorycolors.cpp** (19 lines): [22–39](src/categorycolors.cpp#L22-L39), [50](src/categorycolors.cpp#L50)
 - **src/db/databasemanager.cpp** (12 lines): [17](src/db/databasemanager.cpp#L17), [19–21](src/db/databasemanager.cpp#L19-L21), [25](src/db/databasemanager.cpp#L25), [58–60](src/db/databasemanager.cpp#L58-L60), [63–66](src/db/databasemanager.cpp#L63-L66)
 - **src/language.cpp** (12 lines): [81–82](src/language.cpp#L81-L82), [117–122](src/language.cpp#L117-L122), [124–127](src/language.cpp#L124-L127)
@@ -122,11 +124,14 @@
 - **src/commandline.cpp** (2 lines): [37](src/commandline.cpp#L37), [48](src/commandline.cpp#L48)
 - **src/applocale.cpp** (5 lines): [18](src/applocale.cpp#L18), [22](src/applocale.cpp#L22), [32](src/applocale.cpp#L32), [36](src/applocale.cpp#L36), [41](src/applocale.cpp#L41)
 - **src/db/backup.cpp** (7 lines): [38–39](src/db/backup.cpp#L38-L39), [41](src/db/backup.cpp#L41), [152–153](src/db/backup.cpp#L152-L153), [232](src/db/backup.cpp#L232), [248](src/db/backup.cpp#L248)
+- **src/dialog/startupdatabasedialog.cpp** (5 lines): [32](src/dialog/startupdatabasedialog.cpp#L32), [97–98](src/dialog/startupdatabasedialog.cpp#L97-L98), [101–102](src/dialog/startupdatabasedialog.cpp#L101-L102)
 - **src/mainwindow.cpp** (4 lines): [56–58](src/mainwindow.cpp#L56-L58), [60](src/mainwindow.cpp#L60)
 - **src/widgets/categorytag.cpp** (1 lines): [30](src/widgets/categorytag.cpp#L30)
 - **src/db/migrationmanager.cpp** (3 lines): [45](src/db/migrationmanager.cpp#L45), [104](src/db/migrationmanager.cpp#L104), [221](src/db/migrationmanager.cpp#L221)
 - **src/systeminfo.cpp** (1 lines): [37](src/systeminfo.cpp#L37)
+- **src/widgets/reportspage.cpp** (45 lines): [566–567](src/widgets/reportspage.cpp#L566-L567), [614–621](src/widgets/reportspage.cpp#L614-L621), [623](src/widgets/reportspage.cpp#L623), [625–626](src/widgets/reportspage.cpp#L625-L626), [630–646](src/widgets/reportspage.cpp#L630-L646), [650–658](src/widgets/reportspage.cpp#L650-L658), [661–664](src/widgets/reportspage.cpp#L661-L664), [667](src/widgets/reportspage.cpp#L667), [2609](src/widgets/reportspage.cpp#L2609)
 - **src/dashboard.cpp** (1 lines): [18](src/dashboard.cpp#L18)
+- **src/db/databasesession.cpp** (2 lines): [208–209](src/db/databasesession.cpp#L208-L209)
 - **src/dialog/applyrulesdialog.cpp** (1 lines): [53](src/dialog/applyrulesdialog.cpp#L53)
 - **src/dialog/balancecorrectiondialog.cpp** (1 lines): [26](src/dialog/balancecorrectiondialog.cpp#L26)
 - **src/dialog/balanceentriesdialog.cpp** (2 lines): [40](src/dialog/balanceentriesdialog.cpp#L40), [84](src/dialog/balanceentriesdialog.cpp#L84)
@@ -136,19 +141,18 @@
 - **src/report.cpp** (7 lines): [124](src/report.cpp#L124), [218](src/report.cpp#L218), [244](src/report.cpp#L244), [257](src/report.cpp#L257), [278](src/report.cpp#L278), [537–538](src/report.cpp#L537-L538)
 - **src/rule.cpp** (4 lines): [192–194](src/rule.cpp#L192-L194), [360](src/rule.cpp#L360)
 - **src/spreadsheet.cpp** (4 lines): [52](src/spreadsheet.cpp#L52), [324](src/spreadsheet.cpp#L324), [405](src/spreadsheet.cpp#L405), [473](src/spreadsheet.cpp#L473)
-- **src/theme.h** (1 lines): [498](src/theme.h#L498)
+- **src/theme.h** (3 lines): [506–507](src/theme.h#L506-L507), [603](src/theme.h#L603)
 - **src/transactionlistmodel.cpp** (1 lines): [165](src/transactionlistmodel.cpp#L165)
 - **src/widgets/aboutwidget.cpp** (1 lines): [48](src/widgets/aboutwidget.cpp#L48)
 - **src/widgets/accounttypessettings.cpp** (1 lines): [44](src/widgets/accounttypessettings.cpp#L44)
 - **src/widgets/budgetcharts.cpp** (2 lines): [54](src/widgets/budgetcharts.cpp#L54), [211](src/widgets/budgetcharts.cpp#L211)
-- **src/widgets/sidebarwidget.cpp** (3 lines): [353](src/widgets/sidebarwidget.cpp#L353), [614](src/widgets/sidebarwidget.cpp#L614), [641](src/widgets/sidebarwidget.cpp#L641)
+- **src/widgets/sidebarwidget.cpp** (3 lines): [353](src/widgets/sidebarwidget.cpp#L353), [619](src/widgets/sidebarwidget.cpp#L619), [646](src/widgets/sidebarwidget.cpp#L646)
 - **src/account.cpp** (1 lines): [52](src/account.cpp#L52)
 - **src/csvimport.cpp** (1 lines): [498](src/csvimport.cpp#L498)
 - **src/transaction.cpp** (1 lines): [154](src/transaction.cpp#L154)
 - **src/widgets/backupsettings.cpp** (1 lines): [121](src/widgets/backupsettings.cpp#L121)
-- **src/widgets/reportspage.cpp** (5 lines): [661–664](src/widgets/reportspage.cpp#L661-L664), [2609](src/widgets/reportspage.cpp#L2609)
 - **src/widgets/rulessettings.cpp** (1 lines): [365](src/widgets/rulessettings.cpp#L365)
-- **src/widgets/transactioneditor.cpp** (1 lines): [254](src/widgets/transactioneditor.cpp#L254)
+- **src/widgets/transactioneditor.cpp** (1 lines): [255](src/widgets/transactioneditor.cpp#L255)
 - **src/widgets/transactionspage.cpp** (2 lines): [796](src/widgets/transactionspage.cpp#L796), [869](src/widgets/transactionspage.cpp#L869)
 
 ## Test suites
@@ -263,7 +267,7 @@
 
 </details>
 
-<details><summary><b>test_backupbeforeupdate</b> · 8 test cases · 7 files</summary>
+<details><summary><b>test_backupbeforeupdate</b> · 11 test cases · 12 files</summary>
 
 [tests/test_backupbeforeupdate.cpp](tests/test_backupbeforeupdate.cpp)
 
@@ -274,6 +278,9 @@
 - Keeps the last five
 - A newer database is refused and left alone
 - Opens the last database again after a refusal
+- The newest backup this version can open
+- A copy of a backup opens beside the database
+- Starting up with a database that cant be opened
 - Manager knows what its looking at
 
 </details>
@@ -683,6 +690,18 @@
 - Accounts changed from the sidebar show everywhere
 - Changed transactions reach the other pages
 - Edited categories reach the other pages
+
+</details>
+
+<details><summary><b>test_menus</b> · 5 test cases · 2 files</summary>
+
+[tests/test_menus.cpp](tests/test_menus.cpp)
+
+- Every menu is rounded without the system frame
+- Room for ticks only where there are ticks
+- A heading says what the menu is about
+- A drop down list looks like a menu
+- A delete item is red
 
 </details>
 
@@ -1174,7 +1193,7 @@
 
 </details>
 
-<details><summary><b>test_transactionspage</b> · 65 test cases · 37 files</summary>
+<details><summary><b>test_transactionspage</b> · 67 test cases · 37 files</summary>
 
 [tests/test_transactionspage.cpp](tests/test_transactionspage.cpp)
 
@@ -1237,6 +1256,8 @@
 - Opening a transaction unfolds its day
 - The editors delete button asks to delete
 - Switching to income offers income categories
+- Money back only with spending categories
+- Money back is saved in the spending category
 - A saved balance correction reaches the page
 - Day headers have no menu
 - Opening from the menu shows that transaction
