@@ -572,6 +572,33 @@ private slots:
         QVERIFY(qApp->styleSheet() != light);                // Set again with the other theme's colours
     }
 
+    void spinBoxesWithoutButtonsShowTheirValue() {
+        const auto restore = qScopeGuard([] { Theme::applyTheme(Theme::Type::Dark); });
+        for (const Theme::Type theme : {Theme::Type::Light, Theme::Type::Dark}) {
+            Theme::applyTheme(theme);
+            // An amount or a limit: a number without buttons, its text field the box's width
+            QDoubleSpinBox amount;
+            amount.setButtonSymbols(QAbstractSpinBox::NoButtons);
+            amount.setValue(500);
+            QSpinBox withButtons;                            // With buttons, room is kept for them
+            for (QAbstractSpinBox* spin : {static_cast<QAbstractSpinBox*>(&amount), static_cast<QAbstractSpinBox*>(&withButtons)}) {
+                spin->resize(266, Theme::controlHeight);
+                spin->show();
+            }
+            QVERIFY(QTest::qWaitForWindowExposed(&amount));
+            QVERIFY(QTest::qWaitForWindowExposed(&withButtons));
+            QCoreApplication::processEvents();
+            const int edit = amount.findChild<QLineEdit*>()->width();
+            QVERIFY2(edit >= amount.width() - 4, qPrintable(QString::number(edit)));
+            QCOMPARE(amount.findChild<QLineEdit*>()->textMargins().right(), Theme::FieldInset);   // Right-aligned, inset
+            amount.resize(300, Theme::controlHeight);        // Placed again by Qt: still as wide
+            QCoreApplication::processEvents();
+            QCOMPARE(amount.findChild<QLineEdit*>()->width(), 300);
+            const int buttoned = withButtons.findChild<QLineEdit*>()->width();
+            QVERIFY2(buttoned > amount.width() / 2 && buttoned < edit, qPrintable(QString::number(buttoned)));
+        }
+    }
+
     void disabledTextLooksDisabledInBothThemes() {
         for (const Theme::Type theme : {Theme::Type::Light, Theme::Type::Dark}) {
             Theme::applyTheme(theme);

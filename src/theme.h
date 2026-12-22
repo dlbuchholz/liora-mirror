@@ -517,6 +517,19 @@ private:
             }
         };
 
+        // A spin box without buttons (an amount, a limit): its text field as wide as the box, its
+        // text inset on both sides. With a style sheet, Qt 6.12 makes that field 1 pixel wide: it
+        // cuts the field off at buttons it takes to be at x = 0. Done each time Qt places the field.
+        static void widenFieldWithoutButtons(QObject* watched) {
+            auto* edit = qobject_cast<QLineEdit*>(watched);
+            if (!edit) return;
+            const auto* spin = qobject_cast<const QAbstractSpinBox*>(edit->parentWidget());
+            if (!spin || spin->buttonSymbols() != QAbstractSpinBox::NoButtons) return;
+            const QRect field(0, edit->y(), spin->width(), edit->height());
+            if (edit->geometry() != field) edit->setGeometry(field);
+            if (edit->textMargins().right() != FieldInset) edit->setTextMargins(FieldInset, 0, FieldInset, 0);
+        }
+
         // A drop-down list's window: see-through without the system's frame, so the list's corners are round
         static bool isListWindow(const QObject* object) {
             return object->inherits("QComboBoxPrivateContainer");
@@ -552,6 +565,10 @@ private:
                         }
                     }
                 }
+                return false;
+            }
+            if (event->type() == QEvent::Resize || event->type() == QEvent::Move) {
+                widenFieldWithoutButtons(watched);
                 return false;
             }
             if (event->type() != QEvent::Polish) return false;
