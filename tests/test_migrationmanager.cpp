@@ -168,6 +168,8 @@ private slots:
         QTest::addColumn<QString>("file");
         QTest::addColumn<QByteArray>("sha256");
         QTest::newRow("0.1.0") << "001_initial_schema.sql" << QByteArray("76c9a46041af59aae4085f2e67d050669c0e091eee75b02236ba8580ec26c0f6");
+        QTest::newRow("0.2.0") << "002_starter_names.sql" << QByteArray("4f3259c1c1700451f7a5132db82004ba2ece1f0bc5c73b0e48a8b5a26b2f095c");
+        QTest::newRow("0.2.1") << "003_category_icons.sql" << QByteArray("af9aec5e3894b9dc03b3a19639499baeb7f29a90c6f4daf1ca52829470e63a29");
     }
 
     void releasedMigrationsNeverChange() {
