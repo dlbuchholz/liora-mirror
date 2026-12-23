@@ -20,6 +20,11 @@
 #include <QSpinBox>
 #include <QLineEdit>
 #include <QSqlQuery>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QMenu>
+#include <QApplication>
+#include <QTimer>
 #include <QStackedWidget>
 
 #include "account.h"
@@ -33,12 +38,18 @@
 #include "dialog/deleteaccountdialog.h"
 #include "dialog/editaccountdialog.h"
 #include "dialog/importmanagerdialog.h"
+#include "dialog/balanceentriesdialog.h"
+#include "dialog/renamedpayeesdialog.h"
+#include "dialog/startupdatabasedialog.h"
 #include "mainwindow.h"
 #include "settings.h"
+#include "rule.h"
 #include "startwindow.h"
 #include "tests/test_db_fixture.h"
 #include "theme.h"
 #include "widgets/budgetpage.h"
+#include "widgets/settingspage.h"
+#include "widgets/addaccountwidget.h"
 #include "widgets/emptystate.h"
 #include "widgets/periodpicker.h"
 #include "widgets/reportspage.h"
@@ -82,6 +93,98 @@ class TestRendering : public QObject {
         }
         BudgetDAO budgets;
         QVERIFY(budgets.setMonthlyLimit(1, groceries, today, 20000));            // Over budget: red bars too
+    }
+
+    // The demo data of the README's and the manual's screenshots: Kevin Gilbert's three accounts
+    // with six months of transactions and budgets. Returns its accounts and the transaction the
+    // editor shows; ok is false when something couldn't be added.
+    struct Demo {
+        bool ok = true;
+        int user = -1;
+        int checking = -1;
+        int savings = -1;
+        int card = -1;
+        int dinner = -1;
+        int categoryId(const QString& name) const {
+            for (const Category& category : CategoryDAO(user).getAllCategories()) {
+                if (category.getName() == name) return category.getCategoryId();
+            }
+            return 0;
+        }
+    };
+    static Demo seedDemo(int user) {
+        Demo demo;
+        demo.user = user;
+#define CHECK(condition) do { if (!(condition)) { demo.ok = false; return demo; } } while (false)
+        CHECK(UserDAO().createUser(User(user, "kevin", "Kevin Gilbert")));
+        Settings::instance().setExpensesInRed(true);      // Restored with the other settings afterwards
+        QSqlQuery query(DatabaseManager::instance().database());
+        CategoryDAO categories(user);
+        const auto categoryId = [&categories](const QString& name) {
+            for (const Category& category : categories.getAllCategories()) {
+                if (category.getName() == name) return category.getCategoryId();
+            }
+            return 0;
+        };
+        CHECK(categories.addCategory(Category(-1, "Eating out", "expense", "orange")) > 0);
+        CHECK(categories.addCategory(Category(-1, "Transport", "expense", "sky")) > 0);
+        CHECK(categories.addCategory(Category(-1, "Shopping", "expense", "pink")) > 0);
+        for (const auto& [name, color] : QList<QPair<QString, QString>>{{"Groceries", "teal"}, {"Rent", "indigo"},
+                 {"Utilities", "amber"}, {"Entertainment", "purple"}, {"Salary", "green"}, {"Bonus", "lime"}}) {
+            CHECK(query.exec(QString("UPDATE categories SET color = '%1' WHERE name = '%2' AND user_id = %3").arg(color, name).arg(user)));
+        }
+        const int checking = AccountDAO::createAccount(user, "Checking", "Checking", 0);
+        const int savings = AccountDAO::createAccount(user, "Savings", "Savings", 0);
+        const int card = AccountDAO::createAccount(user, "Credit card", "Checking", 0);
+        TransactionDAO transactions;
+        const QDate today = QDate::currentDate();
+        const auto add = [&transactions](int account, const char* payee, Cents cents, const QDate& day, int category,
+                                         const char* type, const char* description = "") {
+            if (day > QDate::currentDate()) return;
+            transactions.addTransaction(Transaction(-1, account, payee, cents, day, description, category, type));
+        };
+        // Six months, a little different each month
+        for (int back = 5; back >= 0; --back) {
+            const QDate month = QDate(today.year(), today.month(), 1).addMonths(-back);
+            const int wobble = (back * 37) % 11;
+            add(checking, "Acme Studio", 385000, month.addDays(0), categoryId("Salary"), "income", "Salary");
+            add(checking, "Oak Street Apartments", 129500, month.addDays(1), categoryId("Rent"), "expense", "Rent");
+            add(checking, "City Power & Water", 8900 + wobble * 310, month.addDays(4), categoryId("Utilities"), "expense");
+            add(card, "StreamBox", 1399, month.addDays(6), categoryId("Entertainment"), "expense", "Subscription");
+            add(card, "Metro Transit", 4900, month.addDays(2), categoryId("Transport"), "expense", "Monthly pass");
+            for (int week = 0; week < 4; ++week) {
+                add(checking, week % 2 ? "FreshMart" : "Green Grocer", 6240 + ((week + back) * 913) % 3400,
+                    month.addDays(3 + week * 7), categoryId("Groceries"), "expense");
+            }
+            add(card, "Corner Café", 1850 + wobble * 120, month.addDays(9), categoryId("Eating out"), "expense");
+            add(card, "Noodle Bar", 3260 + wobble * 90, month.addDays(17), categoryId("Eating out"), "expense", "Dinner with friends");
+            add(card, "Bookshop", 2499 + wobble * 200, month.addDays(13), categoryId("Shopping"), "expense");
+            add(card, "Cinema Paradiso", 2400, month.addDays(20), categoryId("Entertainment"), "expense");
+            add(checking, "Savings", 50000, month.addDays(2), categoryId("Transfer"), "expense", "Monthly saving");
+            add(savings, "Checking", 50000, month.addDays(2), categoryId("Transfer"), "income", "Monthly saving");
+        }
+        // The one the editor shows: last month's dinner
+        int dinner = -1;
+        {
+            const QDate lastMonth = QDate(today.year(), today.month(), 1).addMonths(-1);
+            dinner = transactions.addTransaction(Transaction(-1, card, "Noodle Bar", 4180, lastMonth.addDays(24), "Birthday dinner",
+                                                             categoryId("Eating out"), "expense"));
+            CHECK(dinner > 0);
+        }
+        add(checking, "Acme Studio", 60000, QDate(today.year(), today.month(), 1).addMonths(-2).addDays(14), categoryId("Bonus"), "income", "Project bonus");
+        BudgetDAO budgets;
+        const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-5);
+        CHECK(budgets.setMonthlyLimit(user, categoryId("Groceries"), firstMonth, 32000));
+        CHECK(budgets.setMonthlyLimit(user, categoryId("Eating out"), firstMonth, 6000));
+        CHECK(budgets.setMonthlyLimit(user, categoryId("Entertainment"), firstMonth, 5000));
+        CHECK(budgets.setMonthlyLimit(user, categoryId("Shopping"), firstMonth, 2000));    // Over this month
+        CHECK(budgets.setMonthlyLimit(user, categoryId("Utilities"), firstMonth, 15000));
+#undef CHECK
+        demo.checking = checking;
+        demo.savings = savings;
+        demo.card = card;
+        demo.dinner = dinner;
+        return demo;
     }
 
 private slots:
@@ -144,70 +247,10 @@ private slots:
         if (qEnvironmentVariableIsEmpty("LIORA_SCREENSHOTS")) QSKIP("Screenshots only");
         const QString out = qEnvironmentVariable("LIORA_SCREENSHOTS");
         const int user = 3;
-        QVERIFY(UserDAO().createUser(User(user, "kevin", "Kevin Gilbert")));
-        Settings::instance().setExpensesInRed(true);      // Restored with the other settings afterwards
-        QSqlQuery query(DatabaseManager::instance().database());
-        CategoryDAO categories(user);
-        const auto categoryId = [&categories](const QString& name) {
-            for (const Category& category : categories.getAllCategories()) {
-                if (category.getName() == name) return category.getCategoryId();
-            }
-            return 0;
-        };
-        QVERIFY(categories.addCategory(Category(-1, "Eating out", "expense", "orange")) > 0);
-        QVERIFY(categories.addCategory(Category(-1, "Transport", "expense", "sky")) > 0);
-        QVERIFY(categories.addCategory(Category(-1, "Shopping", "expense", "pink")) > 0);
-        for (const auto& [name, color] : QList<QPair<QString, QString>>{{"Groceries", "teal"}, {"Rent", "indigo"},
-                 {"Utilities", "amber"}, {"Entertainment", "purple"}, {"Salary", "green"}, {"Bonus", "lime"}}) {
-            QVERIFY(query.exec(QString("UPDATE categories SET color = '%1' WHERE name = '%2' AND user_id = %3").arg(color, name).arg(user)));
-        }
-        const int checking = AccountDAO::createAccount(user, "Checking", "Checking", 0);
-        const int savings = AccountDAO::createAccount(user, "Savings", "Savings", 0);
-        const int card = AccountDAO::createAccount(user, "Credit card", "Checking", 0);
-        TransactionDAO transactions;
+        const Demo demo = seedDemo(user);
+        QVERIFY(demo.ok);
+        const int dinner = demo.dinner;
         const QDate today = QDate::currentDate();
-        const auto add = [&transactions](int account, const char* payee, Cents cents, const QDate& day, int category,
-                                         const char* type, const char* description = "") {
-            if (day > QDate::currentDate()) return;
-            transactions.addTransaction(Transaction(-1, account, payee, cents, day, description, category, type));
-        };
-        // Six months, a little different each month
-        for (int back = 5; back >= 0; --back) {
-            const QDate month = QDate(today.year(), today.month(), 1).addMonths(-back);
-            const int wobble = (back * 37) % 11;
-            add(checking, "Acme Studio", 385000, month.addDays(0), categoryId("Salary"), "income", "Salary");
-            add(checking, "Oak Street Apartments", 129500, month.addDays(1), categoryId("Rent"), "expense", "Rent");
-            add(checking, "City Power & Water", 8900 + wobble * 310, month.addDays(4), categoryId("Utilities"), "expense");
-            add(card, "StreamBox", 1399, month.addDays(6), categoryId("Entertainment"), "expense", "Subscription");
-            add(card, "Metro Transit", 4900, month.addDays(2), categoryId("Transport"), "expense", "Monthly pass");
-            for (int week = 0; week < 4; ++week) {
-                add(checking, week % 2 ? "FreshMart" : "Green Grocer", 6240 + ((week + back) * 913) % 3400,
-                    month.addDays(3 + week * 7), categoryId("Groceries"), "expense");
-            }
-            add(card, "Corner Café", 1850 + wobble * 120, month.addDays(9), categoryId("Eating out"), "expense");
-            add(card, "Noodle Bar", 3260 + wobble * 90, month.addDays(17), categoryId("Eating out"), "expense", "Dinner with friends");
-            add(card, "Bookshop", 2499 + wobble * 200, month.addDays(13), categoryId("Shopping"), "expense");
-            add(card, "Cinema Paradiso", 2400, month.addDays(20), categoryId("Entertainment"), "expense");
-            add(checking, "Savings", 50000, month.addDays(2), categoryId("Transfer"), "expense", "Monthly saving");
-            add(savings, "Checking", 50000, month.addDays(2), categoryId("Transfer"), "income", "Monthly saving");
-        }
-        // The one the editor shows: last month's dinner
-        int dinner = -1;
-        {
-            const QDate lastMonth = QDate(today.year(), today.month(), 1).addMonths(-1);
-            dinner = transactions.addTransaction(Transaction(-1, card, "Noodle Bar", 4180, lastMonth.addDays(24), "Birthday dinner",
-                                                             categoryId("Eating out"), "expense"));
-            QVERIFY(dinner > 0);
-        }
-        add(checking, "Acme Studio", 60000, QDate(today.year(), today.month(), 1).addMonths(-2).addDays(14), categoryId("Bonus"), "income", "Project bonus");
-        BudgetDAO budgets;
-        const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-5);
-        QVERIFY(budgets.setMonthlyLimit(user, categoryId("Groceries"), firstMonth, 32000));
-        QVERIFY(budgets.setMonthlyLimit(user, categoryId("Eating out"), firstMonth, 6000));
-        QVERIFY(budgets.setMonthlyLimit(user, categoryId("Entertainment"), firstMonth, 5000));
-        QVERIFY(budgets.setMonthlyLimit(user, categoryId("Shopping"), firstMonth, 2000));    // Over this month
-        QVERIFY(budgets.setMonthlyLimit(user, categoryId("Utilities"), firstMonth, 15000));
-
         const QSize window(1360, 860);
         QMap<QString, QImage> shots;
         for (const Theme::Type theme : {Theme::Type::Light, Theme::Type::Dark}) {
@@ -277,6 +320,353 @@ private slots:
         place(shots["transactions-light"], QRect((canvas.width() - width) / 2, canvas.height() - height - 40, width, height));
         painter.end();
         QVERIFY(collage.save(out + "/collage.webp", "webp", 100));
+    }
+
+    // The user manual's screenshots (docs/manual): the demo data, in the light theme, a picture of
+    // each step the manual walks through. Skipped unless asked for; to take them again, run on the
+    // real window system (no QT_QPA_PLATFORM) with
+    //   LIORA_MANUAL_SCREENSHOTS=docs/manual/screenshots  test_rendering manualScreenshots
+    void manualScreenshots() {
+        if (qEnvironmentVariableIsEmpty("LIORA_MANUAL_SCREENSHOTS")) QSKIP("Screenshots only");
+        const QString out = qEnvironmentVariable("LIORA_MANUAL_SCREENSHOTS");
+        QDir().mkpath(out);
+        const auto save = [&out](const QImage& image, const char* name) {
+            QVERIFY2(!image.isNull(), name);
+            QVERIFY2(image.save(out + "/" + name + ".webp", "webp", 100), name);   // Lossless: sharp text
+        };
+        const int user = 3;
+        const Demo demo = seedDemo(user);
+        QVERIFY(demo.ok);
+        QSqlQuery query(DatabaseManager::instance().database());
+        QVERIFY(query.exec("UPDATE users SET name = 'Sam Rivera', username = 'sam' WHERE id = 1"));   // Not "Alex Example"
+        const QDate today = QDate::currentDate();
+        Theme::applyTheme(Theme::Type::Light);
+        const QLocale systemLocale;
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));   // Dates and numbers like the dollars
+        const auto restoreLocale = qScopeGuard([&systemLocale] { QLocale::setDefault(systemLocale); });
+        const QSize window(1180, 760);              // Smaller than the README's: the text stays readable on paper
+        // A menu drawn onto a picture of the window, where it opens, with a soft shadow
+        const auto withPopup = [](QImage picture, const QImage& popup, const QPoint& at) {
+            QPainter painter(&picture);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(Qt::NoPen);
+            const QRectF box(at, popup.deviceIndependentSize());
+            for (int spread = 1; spread <= 8; ++spread) {
+                painter.setBrush(QColor(0, 0, 0, 7));
+                painter.drawRoundedRect(box.adjusted(-spread, -spread + 3, spread, spread + 3), 6 + spread, 6 + spread);
+            }
+            painter.drawImage(at, popup);
+            return picture;
+        };
+        // Part of a picture, in the window's own units
+        const auto part = [](const QImage& picture, const QRect& area) {
+            const qreal ratio = picture.devicePixelRatio();
+            QImage cropped = picture.copy(QRect(area.topLeft() * ratio, area.size() * ratio));
+            cropped.setDevicePixelRatio(ratio);
+            return cropped;
+        };
+        // A menu opened with exec(): taken and closed as soon as it's up
+        const auto grabNextPopup = [](QImage* into) {
+            QTimer::singleShot(50, [into]() {
+                if (QWidget* popup = QApplication::activePopupWidget()) {
+                    *into = popup->grab().toImage();
+                    popup->close();
+                }
+            });
+        };
+
+        // Starting: choosing who you are, and adding someone
+        {
+            StartWindow start;
+            save(draw(start, QSize(720, 520)), "start-window");
+            start.findChild<QAbstractButton*>("addUserCard")->click();
+            start.findChild<QLineEdit*>("nameEdit")->setText("Alex Morgan");
+            start.findChild<QLineEdit*>("usernameEdit")->setText("alex");
+            save(draw(start, QSize(720, 520)), "start-add-user");
+        }
+
+        MainWindow main(user);
+        auto* sidebar = main.findChild<SidebarWidget*>();
+        const auto grabMain = [&main, &window]() {     // Shown, so editors and popups inside it lay out
+            main.setAttribute(Qt::WA_DontShowOnScreen);
+            main.resize(window);
+            main.show();
+            QCoreApplication::processEvents();
+            for (QAbstractSpinBox* box : main.findChildren<QAbstractSpinBox*>()) {   // No half-highlighted amounts on paper
+                if (auto* field = box->findChild<QLineEdit*>()) field->deselect();
+            }
+            const QImage image = main.grab().toImage();
+            return image;
+        };
+        emit sidebar->pageRequested(SidebarWidget::Page::Dashboard);
+        save(draw(main, window), "dashboard");
+        Theme::applyTheme(Theme::Type::Dark);                  // The same, in the dark theme
+        save(draw(main, window), "dashboard-dark");
+        Theme::applyTheme(Theme::Type::Light);
+        grabMain();
+        save(sidebar->grab().toImage(), "sidebar");
+        sidebar->setCollapsed(true, false);
+        grabMain();
+        save(sidebar->grab().toImage(), "sidebar-collapsed");
+        sidebar->setCollapsed(false, false);
+        main.hide();
+
+        // Accounts: adding one, and putting its balance right
+        {
+            QDialog dialog;
+            dialog.setWindowTitle(tr("Add account"));
+            auto* layout = new QVBoxLayout(&dialog);
+            auto* form = new AddAccountWidget(&dialog);
+            form->setUserId(user);
+            layout->addWidget(form);
+            form->findChild<QLineEdit*>("accountNameInput")->setText("Holiday savings");
+            save(draw(dialog, dialog.sizeHint().expandedTo(QSize(460, 0))), "add-account");
+        }
+        {
+            BalanceCorrectionDialog correction(user, demo.checking);
+            save(draw(correction, correction.sizeHint().expandedTo(QSize(480, 0))), "correct-balance");
+        }
+        {
+            // The account's menu, opened with the right mouse button in the sidebar
+            emit sidebar->pageRequested(SidebarWidget::Page::Dashboard);
+            QImage picture = grabMain();
+            QAbstractButton* checking = nullptr;
+            for (QAbstractButton* item : sidebar->findChildren<QAbstractButton*>()) {
+                if (item->toolTip().startsWith("Checking (")) checking = item;
+            }
+            QVERIFY(checking);
+            QImage menu;
+            grabNextPopup(&menu);
+            const QPoint click(checking->width() / 2, checking->height() / 2);
+            emit checking->customContextMenuRequested(click);
+            QVERIFY(!menu.isNull());
+            picture = withPopup(picture, menu, checking->mapTo(&main, click));
+            save(part(picture, QRect(0, 0, 400, 480)), "account-menu");
+            main.hide();
+        }
+        {
+            EditAccountDialog edit(user, demo.checking);
+            save(draw(edit, edit.sizeHint().expandedTo(QSize(460, 0))), "edit-account");
+        }
+        {
+            BalanceEntriesDialog balances(user, demo.checking);
+            QString lines;
+            for (int back = 3; back >= 1; --back) {
+                const QDate end = QDate(today.year(), today.month(), 1).addMonths(-back + 1).addDays(-1);
+                QSqlQuery sum(DatabaseManager::instance().database());   // What Liora has, a little off as a bank's would be
+                QVERIFY(sum.exec(QString("SELECT SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END) FROM transactions "
+                                         "WHERE account_id = %1 AND date <= '%2'").arg(demo.checking).arg(end.toString(Qt::ISODate))));
+                QVERIFY(sum.next());
+                const double off = back == 3 ? 12.40 : back == 2 ? -8.75 : 0.0;
+                lines += QString("%1\t%2\n").arg(end.toString(Qt::ISODate)).arg(sum.value(0).toLongLong() / 100.0 + off, 0, 'f', 2);
+            }
+            balances.pasteText(lines);
+            save(draw(balances, balances.sizeHint().expandedTo(QSize(560, 460))), "enter-balances");
+        }
+        {
+            DeleteAccountDialog remove(user, demo.card);
+            save(draw(remove, remove.sizeHint().expandedTo(QSize(480, 0))), "delete-account");
+        }
+
+        // Transactions: the list, a new one, one opened, several selected
+        emit sidebar->pageRequested(SidebarWidget::Page::Transactions);
+        auto* transactions = main.findChild<TransactionsPage*>();
+        transactions->showAccount(TransactionsPage::ALL_ACCOUNTS);
+        save(grabMain(), "transactions");
+        transactions->addTransaction();
+        save(grabMain(), "transaction-new");
+        transactions->openTransaction(demo.dinner);
+        QCoreApplication::processEvents();
+        save(grabMain(), "transaction-edit");
+        {
+            auto* list = main.findChild<QListView*>("transactionList");
+            transactions->showAccount(TransactionsPage::ALL_ACCOUNTS);   // Closes the editor
+            QCoreApplication::processEvents();
+            int picked = 0;
+            for (int row = 0; row < list->model()->rowCount() && picked < 3; ++row) {
+                const QModelIndex index = list->model()->index(row, 0);
+                if (!(list->model()->flags(index) & Qt::ItemIsSelectable)) continue;     // A day's heading
+                list->selectionModel()->select(index, QItemSelectionModel::Select);
+                ++picked;
+            }
+            QCoreApplication::processEvents();
+            save(grabMain(), "transactions-selected");
+            list->clearSelection();
+        }
+        {
+            // Searching, and choosing the time
+            auto* search = main.findChild<QLineEdit*>("searchEdit");
+            search->setText("noodle");
+            QCoreApplication::processEvents();
+            save(grabMain(), "transactions-search");
+            search->clear();
+            auto* picker = main.findChild<QWidget*>("periodPicker");
+            auto* name = picker->findChild<QToolButton*>("periodName");
+            auto* periods = picker->findChild<QWidget*>("periodMenu");
+            QVERIFY(name && periods);
+            QImage picture = grabMain();
+            periods->setAttribute(Qt::WA_DontShowOnScreen);
+            name->click();
+            QCoreApplication::processEvents();
+            const QImage menu = periods->grab().toImage();
+            periods->hide();
+            save(withPopup(picture, menu, name->mapTo(&main, QPoint(0, name->height() + 4))), "transactions-period");
+        }
+        {
+            // A transfer into savings, opened
+            QSqlQuery saving(DatabaseManager::instance().database());
+            QVERIFY(saving.exec(QString("SELECT id FROM transactions WHERE account_id = %1 AND description = 'Monthly saving' "
+                                        "ORDER BY date DESC LIMIT 1").arg(demo.checking)));
+            QVERIFY(saving.next());
+            transactions->openTransaction(saving.value(0).toInt());
+            QCoreApplication::processEvents();
+            save(grabMain(), "transaction-transfer");
+            transactions->showAccount(TransactionsPage::ALL_ACCOUNTS);
+        }
+        main.hide();
+
+        // Importing a bank's file, step by step
+        {
+            QTemporaryDir folder;
+            const QString file = folder.filePath("bank-export.csv");
+            QFile csv(file);
+            QVERIFY(csv.open(QIODevice::WriteOnly | QIODevice::Text));
+            const QDate day = today.addDays(-3);
+            const auto date = [&day](int back) { return day.addDays(-back).toString(Qt::ISODate); };
+            csv.write(QString("Date,Amount,Payee,Description,Category\n"
+                              "%1,-23.40,FreshMart,Card payment,Groceries\n"
+                              "%2,-12.00,Corner Café,Card payment,Eating out\n"
+                              "%3,-45.99,Paws & Co,Dog food,Pets\n"
+                              "%4,1200.00,Acme Studio,Salary,Salary\n"
+                              "%5,-8.50,Metro Transit,Ticket,Transport\n")
+                          .arg(date(0), date(1), date(2), date(3), date(4)).toUtf8());
+            csv.close();
+            ImportManagerDialog import(user);
+            const QSize size(780, 680);
+            save(draw(import, size), "import-file");
+            import.loadFile(file);
+            import.findChild<QLineEdit*>("filePathEdit")->setText("C:\\Users\\You\\Downloads\\bank-export.csv");   // Not the test's folder
+            save(draw(import, size), "import-file-chosen");
+            auto* next = import.findChild<QPushButton*>("nextButton");
+            for (const char* name : {"import-columns", "import-categories", "import-review"}) {
+                next->click();
+                QCoreApplication::processEvents();
+                save(draw(import, size), name);
+            }
+        }
+
+        // Budgets: the month, one unfolded, adding one
+        emit sidebar->pageRequested(SidebarWidget::Page::Budget);
+        auto* budget = main.findChild<BudgetPage*>();
+        budget->showMonth(QDate(today.year(), today.month(), 1).addMonths(-1));
+        save(draw(main, window), "budget");
+        for (QAbstractButton* row : main.findChildren<QAbstractButton*>("budgetRow")) {
+            if (row->accessibleName() == "Groceries") row->click();
+        }
+        save(draw(main, window), "budget-unfolded");
+        main.findChild<QPushButton*>("addBudgetButton")->click();
+        save(grabMain(), "budget-add");
+        main.hide();
+
+        // Reports
+        emit sidebar->pageRequested(SidebarWidget::Page::Reports);
+        auto* reports = main.findChild<ReportsPage*>();
+        reports->showOverview();
+        save(draw(main, window), "reports");
+        for (const auto& [report, name] : QList<QPair<ReportsPage::Report, const char*>>{
+                 {ReportsPage::Report::SpendingByCategory, "report-spending"},
+                 {ReportsPage::Report::IncomeVsSpending, "report-income-spending"},
+                 {ReportsPage::Report::MoneyFlow, "report-money-flow"}}) {
+            reports->openReport(report);
+            save(draw(main, window), name);
+        }
+
+        // Settings
+        emit sidebar->pageRequested(SidebarWidget::Page::Settings);
+        auto* sections = main.findChild<QListWidget*>();
+        const auto openSection = [sections](const QString& title) {
+            for (int row = 0; row < sections->count(); ++row) {
+                if (sections->item(row)->text() == title) sections->setCurrentRow(row);
+            }
+        };
+        for (const auto& [title, name] : QList<QPair<QString, const char*>>{
+                 {"Currency", "settings-currency"}, {"Appearance", "settings-appearance"},
+                 {"Backup", "settings-backup"}, {"Transactions", "settings-transactions"},
+                 {"Import", "settings-import"}, {"Account types", "settings-account-types"}}) {     // Not About: it shows this computer's folders
+            openSection(title);
+            const QImage picture = draw(main, window);
+            const bool short_ = QString(name) == "settings-transactions" || QString(name) == "settings-import";
+            save(short_ ? part(picture, QRect(0, 0, window.width(), 300)) : picture, name);
+        }
+
+        // Categories and rules, last: the rules' examples add transactions
+        emit sidebar->pageRequested(SidebarWidget::Page::Settings);
+        openSection("Categories");
+        auto* settingsPage = main.findChild<SettingsPage*>();
+        for (QAbstractButton* row : settingsPage->findChildren<QAbstractButton*>("categoryRow")) {
+            if (row->accessibleName() == "Groceries") row->click();
+        }
+        save(grabMain(), "categories");
+        {
+            // Its icon menu, open
+            auto* iconButton = settingsPage->findChild<QToolButton*>("categoryIconButton");
+            auto* icons = settingsPage->findChild<QMenu*>("categoryIconMenu");
+            QVERIFY(iconButton && icons);
+            const QImage picture = grabMain();
+            icons->setAttribute(Qt::WA_DontShowOnScreen);
+            icons->popup(QPoint(0, 0));
+            QCoreApplication::processEvents();
+            const QImage menu = icons->grab().toImage();
+            icons->hide();
+            const QPoint at = iconButton->mapTo(&main, QPoint(0, iconButton->height() + 4));
+            const QImage open = withPopup(picture, menu, at);
+            // The category's form and the menu, not the whole window
+            const QPoint corner = settingsPage->findChild<QWidget*>("categoryEditor")->mapTo(&main, QPoint(-12, -12));
+            save(part(open, QRect(corner, QSize(window.width() - corner.x(), window.height() - corner.y()))), "category-icons");
+        }
+        main.hide();
+        {
+            RuleDAO rules(user);
+            Rule rent;
+            rent.categoryId = demo.categoryId("Rent");
+            rent.conditions = {RuleCondition(RuleCondition::Field::Payee, RuleCondition::Operator::Contains, "Oak Street")};
+            QVERIFY(rules.addRule(rent) > 0);
+            Rule streaming;
+            streaming.categoryId = demo.categoryId("Entertainment");
+            streaming.newPayee = "StreamBox";
+            streaming.conditions = {RuleCondition(RuleCondition::Field::Payee, RuleCondition::Operator::StartsWith, "STREAMBOX")};
+            QVERIFY(rules.addRule(streaming) > 0);
+            // Two from the bank without a category, for "Apply to existing transactions"
+            TransactionDAO fromBank;
+            fromBank.addTransaction(Transaction(-1, demo.checking, "OAK STREET APTS 4471", 129500, today.addDays(-1), "", 0, "expense"));
+            fromBank.addTransaction(Transaction(-1, demo.card, "STREAMBOX*8812 ONLINE", 1399, today.addDays(-2), "", 0, "expense"));
+            settingsPage->reloadData();
+            emit sidebar->pageRequested(SidebarWidget::Page::Settings);
+            Rule draft;
+            draft.categoryId = demo.categoryId("Eating out");
+            draft.conditions = {RuleCondition(RuleCondition::Field::Payee, RuleCondition::Operator::Contains, "Noodle Bar")};
+            settingsPage->openRuleDraft(draft);
+            save(grabMain(), "rules");
+            main.hide();
+            ApplyRulesDialog apply(user);
+            save(draw(apply, apply.sizeHint().expandedTo(QSize(640, 480))), "apply-rules");
+            // A rule's new name changed: the transactions it renamed, to rename back
+            QList<Transaction> renamed;
+            for (int back : {3, 33, 63}) {
+                Transaction one(-1, demo.card, "STREAMBOX*8812 ONLINE", 1399, today.addDays(-back), "", demo.categoryId("Entertainment"), "expense");
+                one.renamePayee("StreamBox", 2);
+                renamed.append(one);
+            }
+            RenamedPayeesDialog names(renamed, "StreamBox", QString(), 2);
+            save(draw(names, names.sizeHint().expandedTo(QSize(560, 0))), "renamed-payees");
+        }
+
+        // When the data can't be opened at start
+        {
+            StartupDatabaseDialog problem("C:\\Users\\You\\AppData\\Roaming\\Liora\\liora.db",
+                                          "Couldn't open it. It was last used with a newer version.");
+            save(draw(problem, problem.sizeHint().expandedTo(QSize(560, 0))), "startup-database");
+        }
     }
 
     void dashboardChartShowsMonthsOnHover() {

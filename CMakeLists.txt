@@ -225,6 +225,9 @@ target_link_libraries(Liora PRIVATE LioraLib)
 
 include(GNUInstallDirs)
 
+# The user manual, in a PDF compiled from Typst (LIORA_MANUAL)
+include(cmake/Manual.cmake)
+
 install(TARGETS Liora
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
