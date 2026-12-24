@@ -10,6 +10,7 @@
 
 #include "account.h"
 #include "budget.h"
+#include "manual.h"
 #include "category.h"
 #include "categorycolors.h"
 #include "settings.h"
@@ -339,6 +340,69 @@ private slots:
         QCOMPARE(danger, QString("Delete account…"));
     }
 
+    // Help opens the manual, and shows only when the build made one (cmake/Manual.cmake)
+    void helpOpensTheManual() {
+        SidebarWidget sidebar;
+        sidebar.setUserId(1);
+        sidebar.setAttribute(Qt::WA_DontShowOnScreen);
+        sidebar.show();
+        QCoreApplication::processEvents();
+        auto* help = sidebar.findChild<QAbstractButton*>("helpItem");
+        QVERIFY(help);
+        QCOMPARE(help->text(), QString("Help"));
+        QCOMPARE(help->isVisible(), Manual::isAvailable());
+        QVERIFY(!help->isCheckable());                   // Not a page: the current page stays marked
+        QSignalSpy helpRequested(&sidebar, &SidebarWidget::helpRequested);
+        help->click();
+        QCOMPARE(helpRequested.count(), 1);
+    }
+
+    // Wide, help is beside Settings and collapse beside the user, so neither takes a row from the
+    // budgets. The rail has room for one icon a row: each goes just below its neighbour.
+    void helpAndCollapseTakeNoRowOfTheirOwn() {
+        SidebarWidget sidebar;
+        sidebar.setUserId(1);
+        sidebar.setAttribute(Qt::WA_DontShowOnScreen);
+        sidebar.setCollapsed(false, false);
+        sidebar.resize(sidebar.width(), 700);
+        sidebar.show();
+        sidebar.findChild<QAbstractButton*>("helpItem")->show();   // Also in a build without the manual
+        QCoreApplication::processEvents();
+        const auto place = [&sidebar](QWidget* widget) {
+            return QRect(widget->mapTo(&sidebar, QPoint(0, 0)), widget->size());
+        };
+        auto* settings = item(sidebar, "Settings");
+        auto* help = sidebar.findChild<QWidget*>("helpItem");
+        auto* collapse = sidebar.findChild<QAbstractButton*>("collapseItem");
+        QVERIFY(settings);
+        QCOMPARE(place(help).top(), place(settings).top());
+        QVERIFY(place(help).left() > place(settings).right());
+        QCOMPARE(place(help).right(), place(collapse).right());
+        auto* user = sidebar.findChild<QWidget*>("userItem");
+        QCOMPARE(place(collapse).top(), place(user).top());
+        QVERIFY(place(collapse).left() > place(user).right());
+        const int bottom = place(collapse).bottom();
+        QCOMPARE(collapse->toolTip(), QString("Collapse"));          // Only an icon, so the tooltip names it
+
+        sidebar.setCollapsed(true, false);
+        QCoreApplication::processEvents();
+        QVERIFY(place(help).top() > place(settings).bottom());
+        auto* logo = sidebar.findChild<QLabel*>("sidebarLogo");
+        QCOMPARE(logo->contentsRect().width(), qRound(logo->pixmap().deviceIndependentSize().width()));   // Not cut off
+        QCOMPARE(collapse->toolTip(), QString("Expand"));
+        QVERIFY(place(collapse).top() > place(user).bottom());
+        QCOMPARE(place(collapse).bottom(), bottom);                  // The same button in the same bottom row
+        for (QWidget* icon : {static_cast<QWidget*>(settings), help, user, static_cast<QWidget*>(collapse)}) {
+            QCOMPARE(place(icon).left(), 8);
+            QCOMPARE(place(icon).right(), sidebar.width() - 9);
+        }
+
+        sidebar.setCollapsed(false, false);
+        QCoreApplication::processEvents();
+        QCOMPARE(place(help).top(), place(settings).top());
+        QCOMPARE(place(collapse).top(), place(user).top());
+    }
+
     void theUserMenuSwitchesUser() {
         SidebarWidget sidebar;
         sidebar.setUserId(1);
@@ -487,7 +551,7 @@ private slots:
         sidebar.show();
         QCoreApplication::processEvents();
         auto* wordmark = sidebar.findChild<QLabel*>("sidebarWordmark");
-        auto* firstItem = sidebar.findChild<QAbstractButton*>("collapseItem");
+        auto* firstItem = sidebar.findChild<QAbstractButton*>("userItem");
         const int wordmarkLeft = wordmark->mapTo(&sidebar, wordmark->contentsRect().topLeft()).x();
         QCOMPARE(wordmarkLeft, firstItem->mapTo(&sidebar, QPoint(0, 0)).x() + 9);
     }
@@ -652,6 +716,10 @@ private slots:
             QVERIFY(sidebar.isCollapsed());
             QCOMPARE(collapse->text(), QString("Expand"));
             QCOMPARE(Settings::instance().isSidebarCollapsed(), true);
+            collapse->click();
+            QVERIFY(!sidebar.isCollapsed());
+            QCOMPARE(Settings::instance().isSidebarCollapsed(), false);
+            collapse->click();
         }
         SidebarWidget sidebar;
         QVERIFY(sidebar.isCollapsed());

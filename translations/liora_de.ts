@@ -32,6 +32,14 @@
         <translation>Kopiert die Angaben oben als Text, zum Beispiel für einen Fehlerbericht. Dein Benutzerordner erscheint als ~.</translation>
     </message>
     <message>
+        <source>User manual</source>
+        <translation>Benutzerhandbuch</translation>
+    </message>
+    <message>
+        <source>Opens the user manual, a PDF (F1)</source>
+        <translation>Öffnet das Benutzerhandbuch, eine PDF-Datei (F1)</translation>
+    </message>
+    <message>
         <source>Check for updates</source>
         <translation>Nach Updates suchen</translation>
     </message>
@@ -4132,6 +4140,14 @@ Umsätze behalten ihre Kategorien.</translation>
     <message>
         <source>+ %1 more on the Budget page</source>
         <translation>+ %1 weitere auf der Seite Budget</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Hilfe</translation>
+    </message>
+    <message>
+        <source>Open the user manual (F1)</source>
+        <translation>Benutzerhandbuch öffnen (F1)</translation>
     </message>
     <message>
         <source>Switch user…</source>

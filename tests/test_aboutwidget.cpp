@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QMessageBox>
 
+#include "manual.h"
 #include "systeminfo.h"
 #include "version.h"
 #include "tests/test_db_fixture.h"
@@ -34,6 +35,17 @@ private slots:
         AboutWidget about;
         about.findChild<QAbstractButton*>("copyInfoButton")->click();
         QCOMPARE(QGuiApplication::clipboard()->text(), SystemInfo::report());
+    }
+
+    // The manual's button shows only when the build made one (cmake/Manual.cmake)
+    void theManualButtonShowsWithAManual() {
+        AboutWidget about;
+        about.setAttribute(Qt::WA_DontShowOnScreen);
+        about.show();
+        auto* button = about.findChild<QAbstractButton*>("manualButton");
+        QVERIFY(button);
+        QCOMPARE(button->text(), QString("User manual"));
+        QCOMPARE(button->isVisible(), Manual::isAvailable());
     }
 
     void showingAgainKeepsTheRows() {

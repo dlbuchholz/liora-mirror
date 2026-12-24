@@ -5,13 +5,14 @@
 #include <QButtonGroup>
 #include <QVariantAnimation>
 
+class QBoxLayout;
 class QLabel;
 class QScrollArea;
 class QVBoxLayout;
 class SidebarItem;
 
 // Left-hand navigation: page links, collapsible account and budget sections,
-// and settings / user / collapse controls pinned to the bottom.
+// and settings, help, the user and collapse pinned to the bottom. Collapses to a narrow rail of icons.
 class SidebarWidget : public QWidget {
     Q_OBJECT
 
@@ -47,6 +48,7 @@ signals:
     void editAccountRequested(int accountId);        // The same
     void deleteAccountRequested(int accountId);      // The same
     void switchUserRequested();
+    void helpRequested();                            // Help: the user manual
     void budgetSortChanged();                        // Chosen from the Budget header's right-click menu
 
 protected:
@@ -56,7 +58,7 @@ protected:
 
 private:
     void updateWordmark();                           // In the brand's colours, softened for the dark theme
-    void showBrand();                                // The wordmark, or the logo when collapsed
+    void arrange();                                  // What shows, and where, when wide or collapsed
     void styleBeta();                                // In the leaf's green, for the theme
 
     struct Section {
@@ -69,7 +71,7 @@ private:
         bool expanded = true;
     };
 
-    SidebarItem* addNavItem(QVBoxLayout* layout, const QString& icon, const QString& text, Page page);
+    SidebarItem* addNavItem(QBoxLayout* layout, const QString& icon, const QString& text, Page page);
     Section createSection(QVBoxLayout* layout, const QString& key, const QString& title);
     void setSectionExpanded(Section& section, bool expanded);
     void clearSection(Section& section);
@@ -91,6 +93,9 @@ private:
     Section budgetSection;
     QList<SidebarItem*> budgetItems;                 // In the chosen order
     SidebarItem* moreBudgetsItem = nullptr;          // None when all are wanted
+    QBoxLayout* settingsRow = nullptr;               // Settings, and help beside it or below it (arrange)
+    SidebarItem* helpItem = nullptr;                 // Only when there's a manual to open
+    QBoxLayout* userRow = nullptr;                   // The user, and collapse beside or below in the same way
     SidebarItem* userItem = nullptr;
     SidebarItem* collapseItem = nullptr;
     QWidget* brandRow = nullptr;                     // The wordmark or logo, with the divider under it

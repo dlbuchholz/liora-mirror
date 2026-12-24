@@ -1,6 +1,7 @@
 #include "aboutwidget.h"
 #include "appname.h"
 #include "icons.h"
+#include "manual.h"
 #include "systeminfo.h"
 #include "theme.h"
 #include "updatecheck.h"
@@ -69,6 +70,12 @@ AboutWidget::AboutWidget(QWidget* parent)
                               "Your user folder is shown as ~."));
     connect(copyButton, &QPushButton::clicked, this, &AboutWidget::copyReport);
     buttons->addWidget(copyButton);
+    auto* manualButton = new QPushButton(tr("User manual"), this);
+    manualButton->setObjectName("manualButton");
+    manualButton->setToolTip(tr("Opens the user manual, a PDF (F1)"));
+    manualButton->setVisible(Manual::isAvailable());  // A build without Typst has none
+    connect(manualButton, &QPushButton::clicked, this, []() { Manual::open(); });
+    buttons->addWidget(manualButton);
     auto* updateButton = new QPushButton(tr("Check for updates"), this);
     connect(updateButton, &QPushButton::clicked, this, [this]() { UpdateCheck::checkInteractively(this); });
     buttons->addWidget(updateButton);

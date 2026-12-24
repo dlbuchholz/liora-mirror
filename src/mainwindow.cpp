@@ -8,6 +8,7 @@
 #include "widgets/settingspage.h"
 #include "widgets/transactionspage.h"
 #include "language.h"
+#include "manual.h"
 #include "mainwindow.h"
 #include "settings.h"
 #include "theme.h"
@@ -15,6 +16,7 @@
 
 #include <QDialog>
 #include <QMessageBox>
+#include <QShortcut>
 #include <QVBoxLayout>
 
 MainWindow::MainWindow(int userId, QWidget *parent)
@@ -47,6 +49,12 @@ MainWindow::MainWindow(int userId, QWidget *parent)
         }
     });
     connect(ui->sidebar, &SidebarWidget::switchUserRequested, this, &MainWindow::switchUserRequested);
+    // The user manual: the sidebar's Help, and F1 anywhere in the window. Nothing without one.
+    connect(ui->sidebar, &SidebarWidget::helpRequested, this, []() { Manual::open(); });
+    auto* helpShortcut = new QShortcut(QKeySequence::HelpContents, this);
+    helpShortcut->setObjectName("helpShortcut");
+    helpShortcut->setContext(Qt::WindowShortcut);
+    connect(helpShortcut, &QShortcut::activated, this, []() { Manual::open(); });
     connect(ui->sidebar, &SidebarWidget::budgetSortChanged, ui->settingsPage, &SettingsPage::reloadSidebarBudgetSort);
     connect(ui->reportsPage, &ReportsPage::widthChanged, ui->settingsPage, &SettingsPage::reloadReportsWidth);
     connect(ui->settingsPage, &SettingsPage::settingsChanged, this, &MainWindow::onSettingsChanged);

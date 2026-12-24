@@ -9,6 +9,7 @@
 #include "theme.h"
 #include "user.h"
 #include "icons.h"
+#include "manual.h"
 #include "version.h"
 
 #include <QAbstractButton>
@@ -29,7 +30,9 @@ constexpr int ICON_X = 9;                            // Left edge of the icon co
 constexpr int TEXT_X = 38;                           // Left edge of the label column
 constexpr int PADDING_RIGHT = 9;
 constexpr int WORDMARK_HEIGHT = 24;                  // A little under the logo's 28, so it doesn't outweigh the page
+constexpr int BRAND_HEIGHT = 28;                     // The logo's
 constexpr int DIVIDER_GAP = 6;                       // From the divider to the first item
+constexpr int ICON_ONLY_WIDTH = COLLAPSED_WIDTH - 2 * 8;   // An item as wide as the rail: its icon, without the label
 
 // The wordmark's own green-grey ink in the light theme; on the dark sidebar a soft off-white and a
 // brighter leaf, since pure white glares and the leaf's own green sinks into the dark
@@ -226,18 +229,19 @@ SidebarWidget::SidebarWidget(QWidget* parent)
     brandRow = new QWidget(this);
     brandRow->setObjectName("sidebarBrand");
     auto* brandLayout = new QHBoxLayout(brandRow);
-    brandLayout->setContentsMargins(4, 4, 0, 2 * DIVIDER_GAP + 1);
+    brandLayout->setContentsMargins(0, 4, 0, 2 * DIVIDER_GAP + 1);
     brandLayout->setSpacing(0);
-    brandRow->setFixedHeight(4 + 28 + 2 * DIVIDER_GAP + 1);
+    brandRow->setFixedHeight(4 + BRAND_HEIGHT + 2 * DIVIDER_GAP + 1);
     brandLogo = new QLabel(brandRow);
     brandLogo->setObjectName("sidebarLogo");
-    brandLogo->setPixmap(Icons::logo(28, devicePixelRatioF()));
+    brandLogo->setPixmap(Icons::logo(BRAND_HEIGHT, devicePixelRatioF()));
+    brandLogo->setContentsMargins(4, 0, 0, 0);           // Centred in the rail
     brandLogo->setAccessibleName(tr("%1 logo").arg(APP_NAME));
     brandLayout->addWidget(brandLogo, 0, Qt::AlignVCenter);
     wordmark = new QLabel(brandRow);
     wordmark->setObjectName("sidebarWordmark");
     wordmark->setFixedHeight(WORDMARK_HEIGHT);
-    wordmark->setContentsMargins(ICON_X - 4, 0, 0, 0);    // Its "l" lines up with the icons below
+    wordmark->setContentsMargins(ICON_X, 0, 8, 0);        // Its "l" lines up with the icons below; the gap to the Beta tag
     wordmark->setAccessibleName(APP_NAME);
     updateWordmark();
     brandLayout->addWidget(wordmark, 0, Qt::AlignVCenter);
@@ -252,7 +256,6 @@ SidebarWidget::SidebarWidget(QWidget* parent)
     betaFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.5);
     beta->setFont(betaFont);
     styleBeta();
-    brandLayout->addSpacing(8);
     brandLayout->addWidget(beta, 0, Qt::AlignBottom);   // Reaches just below the wordmark's baseline, like a tag beside text
     brandLayout->addStretch(1);
     root->addWidget(brandRow);
@@ -301,19 +304,35 @@ SidebarWidget::SidebarWidget(QWidget* parent)
     budgetSection.header->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(budgetSection.header, &QWidget::customContextMenuRequested, this, &SidebarWidget::showBudgetSortMenu);
 
-    // Bottom: settings, user, collapse
-    addNavItem(root, "settings", tr("Settings"), Page::Settings);
+    // Bottom: settings with help beside it, the user with collapse beside it (arrange)
+    settingsRow = new QBoxLayout(QBoxLayout::LeftToRight);
+    settingsRow->setSpacing(2);
+    root->addLayout(settingsRow);
+    addNavItem(settingsRow, "settings", tr("Settings"), Page::Settings);
+
+    helpItem = new SidebarItem(SidebarItem::Kind::Nav, this);   // Not a page: opens the manual
+    helpItem->setObjectName("helpItem");
+    helpItem->setIconName("help");
+    helpItem->setText(tr("Help"));
+    helpItem->setToolTip(tr("Open the user manual (F1)"));
+    helpItem->setVisible(Manual::isAvailable());
+    helpItem->setFixedWidth(ICON_ONLY_WIDTH);
+    settingsRow->addWidget(helpItem);
+    connect(helpItem, &QAbstractButton::clicked, this, &SidebarWidget::helpRequested);
 
     userItem = new SidebarItem(SidebarItem::Kind::Nav, this);
     userItem->setObjectName("userItem");
-    root->addWidget(userItem);
+    userRow = new QBoxLayout(QBoxLayout::LeftToRight);
+    userRow->setSpacing(2);
+    root->addLayout(userRow);
+    userRow->addWidget(userItem);
     labelledItems.append(userItem);
     connect(userItem, &QAbstractButton::clicked, this, &SidebarWidget::showUserMenu);
 
     collapseItem = new SidebarItem(SidebarItem::Kind::Nav, this);
     collapseItem->setObjectName("collapseItem");
-    root->addWidget(collapseItem);
-    labelledItems.append(collapseItem);
+    collapseItem->setFixedWidth(ICON_ONLY_WIDTH);
+    userRow->addWidget(collapseItem);
     connect(collapseItem, &QAbstractButton::clicked, this, [this]() {
         setCollapsed(!collapsed);
     });
@@ -327,14 +346,14 @@ SidebarWidget::SidebarWidget(QWidget* parent)
     connect(&widthAnimation, &QVariantAnimation::finished, this, [this]() {
         if (!collapsed) {
             sectionsArea->setVisible(true);
-            showBrand();
+            arrange();
         }
     });
 
     setCollapsed(Settings::instance().isSidebarCollapsed(), false);
 }
 
-SidebarItem* SidebarWidget::addNavItem(QVBoxLayout* layout, const QString& icon, const QString& text, Page page) {
+SidebarItem* SidebarWidget::addNavItem(QBoxLayout* layout, const QString& icon, const QString& text, Page page) {
     auto* item = new SidebarItem(SidebarItem::Kind::Nav, this);
     item->setIconName(icon);
     item->setText(text);
@@ -413,7 +432,7 @@ void SidebarWidget::setCollapsed(bool shouldCollapse, bool animate) {
     // Sections disappear before shrinking and reappear once the sidebar is wide again
     if (collapsed) {
         sectionsArea->setVisible(false);
-        showBrand();
+        arrange();
     }
 
     const int target = collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH;
@@ -425,11 +444,14 @@ void SidebarWidget::setCollapsed(bool shouldCollapse, bool animate) {
     } else {
         setFixedWidth(target);
         sectionsArea->setVisible(!collapsed);
-        showBrand();
+        arrange();
     }
 }
 
-void SidebarWidget::showBrand() {
+void SidebarWidget::arrange() {
+    const QBoxLayout::Direction direction = collapsed ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    settingsRow->setDirection(direction);
+    userRow->setDirection(direction);
     wordmark->setVisible(!collapsed);
     beta->setVisible(!collapsed && isBeta(APP_VERSION_MAJOR));
     brandLogo->setVisible(collapsed);

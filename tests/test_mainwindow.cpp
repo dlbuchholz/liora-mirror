@@ -7,6 +7,7 @@
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
+#include <QShortcut>
 #include <QSqlQuery>
 #include <QStackedWidget>
 #include <QTimer>
@@ -70,6 +71,15 @@ private slots:
         groceries = query.value(0).toInt();
     }
     void cleanup() { db.close(); }
+
+    // F1 opens the user manual from anywhere in the window
+    void f1OpensTheManual() {
+        MainWindow main(1);
+        auto* shortcut = main.findChild<QShortcut*>("helpShortcut");
+        QVERIFY(shortcut);
+        QCOMPARE(shortcut->key(), QKeySequence(QKeySequence::HelpContents));
+        QCOMPARE(shortcut->context(), Qt::WindowShortcut);
+    }
 
     void applyingOnlyRedoesWhatChanged() {
         // Apply used to write every number format to disk and restyle every widget, whatever changed
