@@ -1,9 +1,9 @@
-<!-- Measured at 02dcb14a04d80bd9f3ac36fcf7f3d09dbd388602 by scripts/coverage.sh -->
+<!-- Measured at 90b2e07dbadae2bf34ee20cc75fba2099acba117 by scripts/coverage.sh -->
 # Test coverage
 
 ![Coverage](docs/coverage-badge.svg)
 
-**98%** · 14886 / 15254 lines · 53 test suites · 820 test cases · 2026-12-22 · `02dcb14`
+**98%** · 14897 / 15265 lines · 53 test suites · 822 test cases · 2026-12-24 · `90b2e07`
 
 ## Files
 
@@ -39,7 +39,7 @@
 | [src/report.cpp](src/report.cpp) | 99% | 484 / 491 | budgetpage, mainwindow, rendering and 4 more |
 | [src/rule.cpp](src/rule.cpp) | 99% | 461 / 465 | applyrulesdialog, balance, csvimport and 7 more |
 | [src/spreadsheet.cpp](src/spreadsheet.cpp) | 99% | 340 / 344 | balance, csvimport, spreadsheet |
-| [src/theme.h](src/theme.h) | 99% | 248 / 251 | aboutwidget, applyrulesdialog, backup and 23 more |
+| [src/theme.h](src/theme.h) | 99% | 259 / 262 | aboutwidget, applyrulesdialog, backup and 23 more |
 | [src/transactionlistmodel.cpp](src/transactionlistmodel.cpp) | 99% | 175 / 176 | mainwindow, rendering, transactionlistmodel, transactionspage |
 | [src/widgets/aboutwidget.cpp](src/widgets/aboutwidget.cpp) | 99% | 99 / 100 | aboutwidget, branding, mainwindow and 2 more |
 | [src/widgets/accounttypessettings.cpp](src/widgets/accounttypessettings.cpp) | 99% | 133 / 134 | categorysettings, mainwindow, rendering, settingspage |
@@ -145,7 +145,7 @@
 - **src/report.cpp** (7 lines): [124](src/report.cpp#L124), [218](src/report.cpp#L218), [244](src/report.cpp#L244), [257](src/report.cpp#L257), [278](src/report.cpp#L278), [537–538](src/report.cpp#L537-L538)
 - **src/rule.cpp** (4 lines): [192–194](src/rule.cpp#L192-L194), [360](src/rule.cpp#L360)
 - **src/spreadsheet.cpp** (4 lines): [52](src/spreadsheet.cpp#L52), [324](src/spreadsheet.cpp#L324), [405](src/spreadsheet.cpp#L405), [473](src/spreadsheet.cpp#L473)
-- **src/theme.h** (3 lines): [506–507](src/theme.h#L506-L507), [603](src/theme.h#L603)
+- **src/theme.h** (3 lines): [506–507](src/theme.h#L506-L507), [620](src/theme.h#L620)
 - **src/transactionlistmodel.cpp** (1 lines): [172](src/transactionlistmodel.cpp#L172)
 - **src/widgets/aboutwidget.cpp** (1 lines): [48](src/widgets/aboutwidget.cpp#L48)
 - **src/widgets/accounttypessettings.cpp** (1 lines): [44](src/widgets/accounttypessettings.cpp#L44)
@@ -801,12 +801,13 @@
 
 </details>
 
-<details><summary><b>test_rendering</b> · 13 test cases · 74 files</summary>
+<details><summary><b>test_rendering</b> · 15 test cases · 74 files</summary>
 
 [tests/test_rendering.cpp](tests/test_rendering.cpp)
 
 - Every page draws in both themes
 - Readme screenshots
+- Manual screenshots
 - Dashboard chart shows months on hover
 - Dialogs draw in both themes
 - Icon files for style sheets are tinted and sharp
@@ -816,6 +817,7 @@
 - Form labels sit beside their field
 - Dialogs have cards and the right buttons
 - The whole app has the control look
+- Spin boxes without buttons show their value
 - Disabled text looks disabled in both themes
 - System theme follows the operating system
 
