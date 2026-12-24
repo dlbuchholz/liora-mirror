@@ -130,6 +130,9 @@ Section "${NAME}" SecProgram
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 
     CreateShortcut "$SMPROGRAMS\${DISPLAY_NAME}.lnk" "$INSTDIR\${NAME}.exe"
+    ${If} ${FileExists} "$INSTDIR\doc\${NAME}-Manual.pdf"  ; Built when Typst was there (cmake/Manual.cmake)
+        CreateShortcut "$SMPROGRAMS\${DISPLAY_NAME} Manual.lnk" "$INSTDIR\doc\${NAME}-Manual.pdf"
+    ${EndIf}
 
     ; Entry under Control Panel > Programs and Features (Settings > Apps on newer Windows)
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${DISPLAY_NAME}"
@@ -210,6 +213,7 @@ Section "un.${NAME}" SecUnProgram
     SectionIn RO
     !insertmacro CheckOwnFolder
     Delete "$SMPROGRAMS\${DISPLAY_NAME}.lnk"
+    Delete "$SMPROGRAMS\${DISPLAY_NAME} Manual.lnk"
     Delete "$DESKTOP\${DISPLAY_NAME}.lnk"
     DeleteRegKey HKCU "${UNINSTALL_KEY}"
     RMDir /r "$INSTDIR"                              ; Checked above: a folder named ${FOLDER_NAME}

@@ -30,6 +30,13 @@ EXTRA_PLATFORM_PLUGINS=libqoffscreen.so linuxdeploy-x86_64.AppImage \
     --icon-file "$build_dir/generated/liora.svg" \
     --plugin qt >&2                                  # Its log on stderr; stdout is just the path
 
+# The user manual, when the build made it (cmake/Manual.cmake), where Liora looks: share/liora
+# beside bin/
+if [[ -f $build_dir/doc/Liora-Manual.pdf ]]; then
+    mkdir -p "$appdir/usr/share/liora"
+    cp "$build_dir/doc/Liora-Manual.pdf" "$appdir/usr/share/liora/"
+fi
+
 # 2. Licenses: Liora's own, what's built into Liora, and where each bundled library comes from
 doc="$appdir/usr/share/doc/liora"
 mkdir -p "$doc"

@@ -49,6 +49,11 @@ stage="$output_dir/$name"
 rm -rf "$stage"
 mkdir -p "$stage"
 cp "$build_dir/Liora.exe" "$stage/"
+# The user manual, when the build made it (cmake/Manual.cmake); Liora looks for it in doc\
+if [[ -f $build_dir/doc/Liora-Manual.pdf ]]; then
+    mkdir -p "$stage/doc"
+    cp "$build_dir/doc/Liora-Manual.pdf" "$stage/doc/"
+fi
 
 # Where a DLL the package needs comes from: Qt's folder first, then the MinGW folder (the same
 # folder unless QT_ROOT is set). Prints nothing for a DLL in neither.

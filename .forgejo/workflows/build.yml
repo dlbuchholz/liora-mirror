@@ -132,7 +132,7 @@ jobs:
           restore-keys: ccache-linux-
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIORA_USE_SYSTEM_QT=ON $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIORA_USE_SYSTEM_QT=ON -DLIORA_MANUAL=ON $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
 
       # ccache's statistics show how much came from the cache
       - name: Build
@@ -256,7 +256,7 @@ jobs:
           restore-keys: ccache-debian-
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIORA_USE_SYSTEM_QT=ON $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIORA_USE_SYSTEM_QT=ON -DLIORA_MANUAL=ON $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
 
       - name: Build
         run: |
@@ -338,7 +338,7 @@ jobs:
           restore-keys: ccache-appimage-
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIORA_MANUAL=ON $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
 
       - name: Build
         run: |
@@ -403,6 +403,7 @@ jobs:
         run: >
           mingw64-cmake -S . -B build-windows -G Ninja
           -DCMAKE_BUILD_TYPE=Release
+          -DLIORA_MANUAL=ON
           -DQT_HOST_PATH=/usr
           -DCMAKE_CROSSCOMPILING_EMULATOR=wine
           $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
@@ -541,6 +542,7 @@ jobs:
         run: >
           "$QT_WIN7_ROOT/bin/qt-cmake" -S . -B build-win7 -G Ninja
           -DCMAKE_BUILD_TYPE=Release
+          -DLIORA_MANUAL=ON
           -DCMAKE_CROSSCOMPILING_EMULATOR=wine
           $(command -v ccache > /dev/null && echo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
 
