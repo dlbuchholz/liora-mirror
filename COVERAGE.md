@@ -1,9 +1,9 @@
-<!-- Measured at 90b2e07dbadae2bf34ee20cc75fba2099acba117 by scripts/coverage.sh -->
+<!-- Measured at 546f7af73033f60a87d91c93bd5e0f756b4b9184 by scripts/coverage.sh -->
 # Test coverage
 
 ![Coverage](docs/coverage-badge.svg)
 
-**98%** · 14897 / 15265 lines · 53 test suites · 822 test cases · 2026-12-24 · `90b2e07`
+**98%** · 14945 / 15318 lines · 54 test suites · 832 test cases · 2026-12-25 · `546f7af`
 
 ## Files
 
@@ -13,6 +13,7 @@
 | [src/categoryicons.cpp](src/categoryicons.cpp) | 44% | 64 / 147 | balance, budgetpage, categoryicons and 8 more |
 | [src/categorycolors.cpp](src/categorycolors.cpp) | 55% | 23 / 42 | applyrulesdialog, balance, budgetcharts and 11 more |
 | [src/db/databasemanager.cpp](src/db/databasemanager.cpp) | 74% | 35 / 47 | aboutwidget, account, addaccountwidget and 36 more |
+| [src/manual.cpp](src/manual.cpp) | 79% | 19 / 24 | aboutwidget, branding, mainwindow and 4 more |
 | [src/language.cpp](src/language.cpp) | 83% | 57 / 69 | applocale, branding, budgetpage and 7 more |
 | [src/widgets/periodpicker.h](src/widgets/periodpicker.h) | 83% | 5 / 6 | budgetpage, mainwindow, rendering and 2 more |
 | [src/rule.h](src/rule.h) | 86% | 6 / 7 | applyrulesdialog, balance, csvimport and 6 more |
@@ -22,7 +23,7 @@
 | [src/db/backup.cpp](src/db/backup.cpp) | 96% | 172 / 179 | backup, backupbeforeupdate, databasesession and 6 more |
 | [src/dialog/startupdatabasedialog.cpp](src/dialog/startupdatabasedialog.cpp) | 96% | 114 / 119 | backupbeforeupdate |
 | [src/widgets/categoriessettings.cpp](src/widgets/categoriessettings.cpp) | 96% | 531 / 554 | categorysettings, mainwindow, rendering, settingspage |
-| [src/mainwindow.cpp](src/mainwindow.cpp) | 97% | 145 / 149 | mainwindow, rendering |
+| [src/mainwindow.cpp](src/mainwindow.cpp) | 97% | 150 / 154 | mainwindow, rendering |
 | [src/db/migrationmanager.cpp](src/db/migrationmanager.cpp) | 98% | 143 / 146 | aboutwidget, account, addaccountwidget and 35 more |
 | [src/systeminfo.cpp](src/systeminfo.cpp) | 98% | 58 / 59 | aboutwidget, branding, commandline and 6 more |
 | [src/widgets/categorytag.cpp](src/widgets/categorytag.cpp) | 98% | 47 / 48 | applyrulesdialog, balance, categoryicons and 7 more |
@@ -41,11 +42,11 @@
 | [src/spreadsheet.cpp](src/spreadsheet.cpp) | 99% | 340 / 344 | balance, csvimport, spreadsheet |
 | [src/theme.h](src/theme.h) | 99% | 259 / 262 | aboutwidget, applyrulesdialog, backup and 23 more |
 | [src/transactionlistmodel.cpp](src/transactionlistmodel.cpp) | 99% | 175 / 176 | mainwindow, rendering, transactionlistmodel, transactionspage |
-| [src/widgets/aboutwidget.cpp](src/widgets/aboutwidget.cpp) | 99% | 99 / 100 | aboutwidget, branding, mainwindow and 2 more |
+| [src/widgets/aboutwidget.cpp](src/widgets/aboutwidget.cpp) | 99% | 105 / 106 | aboutwidget, branding, mainwindow and 2 more |
 | [src/widgets/accounttypessettings.cpp](src/widgets/accounttypessettings.cpp) | 99% | 133 / 134 | categorysettings, mainwindow, rendering, settingspage |
 | [src/widgets/budgetcharts.cpp](src/widgets/budgetcharts.cpp) | 99% | 355 / 357 | budgetcharts, reportspage |
 | [src/widgets/budgetpage.cpp](src/widgets/budgetpage.cpp) | 99% | 451 / 456 | budgetpage, mainwindow, rendering |
-| [src/widgets/sidebarwidget.cpp](src/widgets/sidebarwidget.cpp) | 99% | 486 / 489 | mainwindow, rendering, sidebarwidget |
+| [src/widgets/sidebarwidget.cpp](src/widgets/sidebarwidget.cpp) | 99% | 504 / 507 | mainwindow, rendering, sidebarwidget |
 | [src/account.cpp](src/account.cpp) | 100% | 261 / 262 | account, addaccountwidget, applyrulesdialog and 27 more |
 | [src/amountcolor.h](src/amountcolor.h) | 100% | 5 / 5 | budgetpage, dashboardpage, rendering, transactionspage |
 | [src/balance.cpp](src/balance.cpp) | 100% | 84 / 84 | balance, csvimport, databasefailures and 5 more |
@@ -119,6 +120,7 @@
 - **src/categoryicons.cpp** (83 lines): [147–170](src/categoryicons.cpp#L147-L170), [172–228](src/categoryicons.cpp#L172-L228), [243](src/categoryicons.cpp#L243), [251](src/categoryicons.cpp#L251)
 - **src/categorycolors.cpp** (19 lines): [22–39](src/categorycolors.cpp#L22-L39), [50](src/categorycolors.cpp#L50)
 - **src/db/databasemanager.cpp** (12 lines): [17](src/db/databasemanager.cpp#L17), [19–21](src/db/databasemanager.cpp#L19-L21), [25](src/db/databasemanager.cpp#L25), [58–60](src/db/databasemanager.cpp#L58-L60), [63–66](src/db/databasemanager.cpp#L63-L66)
+- **src/manual.cpp** (5 lines): [39–43](src/manual.cpp#L39-L43)
 - **src/language.cpp** (12 lines): [81–82](src/language.cpp#L81-L82), [117–122](src/language.cpp#L117-L122), [124–127](src/language.cpp#L124-L127)
 - **src/widgets/periodpicker.h** (1 lines): [72](src/widgets/periodpicker.h#L72)
 - **src/rule.h** (1 lines): [21](src/rule.h#L21)
@@ -128,7 +130,7 @@
 - **src/db/backup.cpp** (7 lines): [38–39](src/db/backup.cpp#L38-L39), [41](src/db/backup.cpp#L41), [152–153](src/db/backup.cpp#L152-L153), [232](src/db/backup.cpp#L232), [248](src/db/backup.cpp#L248)
 - **src/dialog/startupdatabasedialog.cpp** (5 lines): [32](src/dialog/startupdatabasedialog.cpp#L32), [97–98](src/dialog/startupdatabasedialog.cpp#L97-L98), [101–102](src/dialog/startupdatabasedialog.cpp#L101-L102)
 - **src/widgets/categoriessettings.cpp** (23 lines): [137–152](src/widgets/categoriessettings.cpp#L137-L152), [154–157](src/widgets/categoriessettings.cpp#L154-L157), [388–390](src/widgets/categoriessettings.cpp#L388-L390)
-- **src/mainwindow.cpp** (4 lines): [56–58](src/mainwindow.cpp#L56-L58), [60](src/mainwindow.cpp#L60)
+- **src/mainwindow.cpp** (4 lines): [64–66](src/mainwindow.cpp#L64-L66), [68](src/mainwindow.cpp#L68)
 - **src/db/migrationmanager.cpp** (3 lines): [45](src/db/migrationmanager.cpp#L45), [104](src/db/migrationmanager.cpp#L104), [221](src/db/migrationmanager.cpp#L221)
 - **src/systeminfo.cpp** (1 lines): [37](src/systeminfo.cpp#L37)
 - **src/widgets/categorytag.cpp** (1 lines): [38](src/widgets/categorytag.cpp#L38)
@@ -147,11 +149,11 @@
 - **src/spreadsheet.cpp** (4 lines): [52](src/spreadsheet.cpp#L52), [324](src/spreadsheet.cpp#L324), [405](src/spreadsheet.cpp#L405), [473](src/spreadsheet.cpp#L473)
 - **src/theme.h** (3 lines): [506–507](src/theme.h#L506-L507), [620](src/theme.h#L620)
 - **src/transactionlistmodel.cpp** (1 lines): [172](src/transactionlistmodel.cpp#L172)
-- **src/widgets/aboutwidget.cpp** (1 lines): [48](src/widgets/aboutwidget.cpp#L48)
+- **src/widgets/aboutwidget.cpp** (1 lines): [49](src/widgets/aboutwidget.cpp#L49)
 - **src/widgets/accounttypessettings.cpp** (1 lines): [44](src/widgets/accounttypessettings.cpp#L44)
 - **src/widgets/budgetcharts.cpp** (2 lines): [54](src/widgets/budgetcharts.cpp#L54), [211](src/widgets/budgetcharts.cpp#L211)
 - **src/widgets/budgetpage.cpp** (5 lines): [127–131](src/widgets/budgetpage.cpp#L127-L131)
-- **src/widgets/sidebarwidget.cpp** (3 lines): [363](src/widgets/sidebarwidget.cpp#L363), [630](src/widgets/sidebarwidget.cpp#L630), [657](src/widgets/sidebarwidget.cpp#L657)
+- **src/widgets/sidebarwidget.cpp** (3 lines): [382](src/widgets/sidebarwidget.cpp#L382), [652](src/widgets/sidebarwidget.cpp#L652), [679](src/widgets/sidebarwidget.cpp#L679)
 - **src/account.cpp** (1 lines): [52](src/account.cpp#L52)
 - **src/csvimport.cpp** (1 lines): [498](src/csvimport.cpp#L498)
 - **src/transaction.cpp** (1 lines): [154](src/transaction.cpp#L154)
@@ -162,12 +164,13 @@
 
 ## Test suites
 
-<details><summary><b>test_aboutwidget</b> · 4 test cases · 10 files</summary>
+<details><summary><b>test_aboutwidget</b> · 5 test cases · 11 files</summary>
 
 [tests/test_aboutwidget.cpp](tests/test_aboutwidget.cpp)
 
 - Shows every entry
 - The copy button copies the report
+- The manual button shows with a manual
 - Showing again keeps the rows
 - Checking for updates says it isnt there yet
 
@@ -338,7 +341,7 @@
 
 </details>
 
-<details><summary><b>test_branding</b> · 6 test cases · 13 files</summary>
+<details><summary><b>test_branding</b> · 6 test cases · 14 files</summary>
 
 [tests/test_branding.cpp](tests/test_branding.cpp)
 
@@ -703,10 +706,11 @@
 
 </details>
 
-<details><summary><b>test_mainwindow</b> · 13 test cases · 67 files</summary>
+<details><summary><b>test_mainwindow</b> · 14 test cases · 68 files</summary>
 
 [tests/test_mainwindow.cpp](tests/test_mainwindow.cpp)
 
+- F1 opens the manual
 - Applying only redoes what changed
 - Starts on the dashboard
 - Sidebar switches pages and accounts
@@ -720,6 +724,19 @@
 - Accounts changed from the sidebar show everywhere
 - Changed transactions reach the other pages
 - Edited categories reach the other pages
+
+</details>
+
+<details><summary><b>test_manual</b> · 6 test cases · 1 files</summary>
+
+[tests/test_manual.cpp](tests/test_manual.cpp)
+
+- The file is named after the program
+- No manual means no path
+- Finds it in doc next to the program
+- Finds it beside a configuration folder
+- Finds it in share on linux
+- A folder with the name isnt a manual
 
 </details>
 
@@ -801,7 +818,7 @@
 
 </details>
 
-<details><summary><b>test_rendering</b> · 15 test cases · 74 files</summary>
+<details><summary><b>test_rendering</b> · 15 test cases · 75 files</summary>
 
 [tests/test_rendering.cpp](tests/test_rendering.cpp)
 
@@ -1071,7 +1088,7 @@
 
 </details>
 
-<details><summary><b>test_settingspage</b> · 16 test cases · 35 files</summary>
+<details><summary><b>test_settingspage</b> · 16 test cases · 36 files</summary>
 
 [tests/test_settingspage.cpp](tests/test_settingspage.cpp)
 
@@ -1094,7 +1111,7 @@
 
 </details>
 
-<details><summary><b>test_sidebarwidget</b> · 24 test cases · 18 files</summary>
+<details><summary><b>test_sidebarwidget</b> · 26 test cases · 19 files</summary>
 
 [tests/test_sidebarwidget.cpp](tests/test_sidebarwidget.cpp)
 
@@ -1106,6 +1123,8 @@
 - Budgets show this months spending
 - Shows the most used budgets unless all are wanted
 - Account menus ask for the right thing
+- Help opens the manual
+- Help and collapse take no row of their own
 - The user menu switches user
 - Collapsing animates to the narrow width and back
 - Budgets follow the chosen sort
