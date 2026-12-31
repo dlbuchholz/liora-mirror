@@ -3,7 +3,6 @@
 
 #include <QWidget>
 #include <QButtonGroup>
-#include <QVariantAnimation>
 
 class QBoxLayout;
 class QLabel;
@@ -35,7 +34,7 @@ public:
     void setCurrentPage(Page page);
 
     bool isCollapsed() const;
-    void setCollapsed(bool collapsed, bool animate = true);
+    void setCollapsed(bool collapsed);
 
     static bool isBeta(int majorVersion);            // Before 1.0, when the wordmark has a Beta tag
 
@@ -103,7 +102,6 @@ private:
     QLabel* beta = nullptr;                          // Beside the wordmark, before 1.0
     QLabel* brandLogo = nullptr;                     // Only in the collapsed rail, which has no room for the wordmark
     QList<SidebarItem*> labelledItems;               // Items whose label hides in the collapsed rail
-    QVariantAnimation widthAnimation;
 };
 
 #endif // SIDEBARWIDGET_H

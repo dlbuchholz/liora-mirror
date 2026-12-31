@@ -233,9 +233,9 @@ private slots:
                 if (row->accessibleName() == "Groceries") row->click();
             }
             QVERIFY(!draw(window).isNull());
-            sidebar->setCollapsed(true, false);                                  // The narrow sidebar
+            sidebar->setCollapsed(true);                                  // The narrow sidebar
             QVERIFY(!draw(window).isNull());
-            sidebar->setCollapsed(false, false);
+            sidebar->setCollapsed(false);
         }
         QVERIFY(backgrounds["light"].lightness() > backgrounds["dark"].lightness());
     }
@@ -405,10 +405,10 @@ private slots:
         Theme::applyTheme(Theme::Type::Light);
         grabMain();
         save(sidebar->grab().toImage(), "sidebar");
-        sidebar->setCollapsed(true, false);
+        sidebar->setCollapsed(true);
         grabMain();
         save(sidebar->grab().toImage(), "sidebar-collapsed");
-        sidebar->setCollapsed(false, false);
+        sidebar->setCollapsed(false);
         main.hide();
 
         // Accounts: adding one, and putting its balance right

@@ -337,20 +337,7 @@ SidebarWidget::SidebarWidget(QWidget* parent)
         setCollapsed(!collapsed);
     });
 
-    // Width animation for collapsing to the icon rail
-    widthAnimation.setDuration(160);
-    widthAnimation.setEasingCurve(QEasingCurve::OutCubic);
-    connect(&widthAnimation, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
-        setFixedWidth(value.toInt());
-    });
-    connect(&widthAnimation, &QVariantAnimation::finished, this, [this]() {
-        if (!collapsed) {
-            sectionsArea->setVisible(true);
-            arrange();
-        }
-    });
-
-    setCollapsed(Settings::instance().isSidebarCollapsed(), false);
+    setCollapsed(Settings::instance().isSidebarCollapsed());
 }
 
 SidebarItem* SidebarWidget::addNavItem(QBoxLayout* layout, const QString& icon, const QString& text, Page page) {
@@ -421,7 +408,9 @@ bool SidebarWidget::isCollapsed() const {
     return collapsed;
 }
 
-void SidebarWidget::setCollapsed(bool shouldCollapse, bool animate) {
+// In one step, not sliding: every width in between would lay out and draw the whole page beside the
+// sidebar again, too slow for a smooth slide.
+void SidebarWidget::setCollapsed(bool shouldCollapse) {
     collapsed = shouldCollapse;
     Settings::instance().setSidebarCollapsed(collapsed);
 
@@ -429,23 +418,9 @@ void SidebarWidget::setCollapsed(bool shouldCollapse, bool animate) {
     collapseItem->setText(collapsed ? tr("Expand") : tr("Collapse"));
     collapseItem->setToolTip(collapseItem->text());
 
-    // Sections disappear before shrinking and reappear once the sidebar is wide again
-    if (collapsed) {
-        sectionsArea->setVisible(false);
-        arrange();
-    }
-
-    const int target = collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH;
-    widthAnimation.stop();
-    if (animate && isVisible()) {
-        widthAnimation.setStartValue(width());
-        widthAnimation.setEndValue(target);
-        widthAnimation.start();
-    } else {
-        setFixedWidth(target);
-        sectionsArea->setVisible(!collapsed);
-        arrange();
-    }
+    setFixedWidth(collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH);
+    sectionsArea->setVisible(!collapsed);
+    arrange();
 }
 
 void SidebarWidget::arrange() {

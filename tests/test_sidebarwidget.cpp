@@ -5,6 +5,7 @@
 #include <QAbstractButton>
 #include <QLabel>
 #include <QMenu>
+#include <QResizeEvent>
 #include <QSignalSpy>
 #include <QTimer>
 
@@ -18,6 +19,19 @@
 #include "version.h"
 #include "tests/test_db_fixture.h"
 #include "widgets/sidebarwidget.h"
+
+// Counts how often a widget's width changes
+class WidthChanges : public QObject {
+public:
+    int count = 0;
+    bool eventFilter(QObject*, QEvent* event) override {
+        if (event->type() == QEvent::Resize) {
+            const auto* resize = static_cast<QResizeEvent*>(event);
+            if (resize->size().width() != resize->oldSize().width()) ++count;
+        }
+        return false;
+    }
+};
 
 class TestSidebarWidget : public QObject {
     Q_OBJECT
@@ -363,7 +377,7 @@ private slots:
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.resize(sidebar.width(), 700);
         sidebar.show();
         sidebar.findChild<QAbstractButton*>("helpItem")->show();   // Also in a build without the manual
@@ -384,7 +398,7 @@ private slots:
         const int bottom = place(collapse).bottom();
         QCOMPARE(collapse->toolTip(), QString("Collapse"));          // Only an icon, so the tooltip names it
 
-        sidebar.setCollapsed(true, false);
+        sidebar.setCollapsed(true);
         QCoreApplication::processEvents();
         QVERIFY(place(help).top() > place(settings).bottom());
         auto* logo = sidebar.findChild<QLabel*>("sidebarLogo");
@@ -397,7 +411,7 @@ private slots:
             QCOMPARE(place(icon).right(), sidebar.width() - 9);
         }
 
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         QCoreApplication::processEvents();
         QCOMPARE(place(help).top(), place(settings).top());
         QCOMPARE(place(collapse).top(), place(user).top());
@@ -415,25 +429,32 @@ private slots:
         QCOMPARE(switchUser.count(), 1);
     }
 
-    void collapsingAnimatesToTheNarrowWidthAndBack() {
+    // In one step: a slide would draw the whole page beside the sidebar again at every width on the way
+    void collapsingTakesOneStep() {
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.show();
         QCoreApplication::processEvents();
         const int wide = sidebar.width();
+        WidthChanges widths;
+        sidebar.installEventFilter(&widths);
         auto* wordmark = sidebar.findChild<QWidget*>("sidebarWordmark");
         auto* logo = sidebar.findChild<QWidget*>("sidebarLogo");
 
-        sidebar.setCollapsed(true, true);
-        QTRY_VERIFY(sidebar.width() < wide);
+        sidebar.setCollapsed(true);
+        QTest::qWait(50);
+        QVERIFY(sidebar.width() < wide);
+        QCOMPARE(widths.count, 1);
         QVERIFY(wordmark->isHidden());
         QVERIFY(!logo->isHidden());
 
-        sidebar.setCollapsed(false, true);
-        QTRY_COMPARE(sidebar.width(), wide);
-        QTRY_VERIFY(!wordmark->isHidden());              // Back only once it's wide again
+        sidebar.setCollapsed(false);
+        QTest::qWait(50);
+        QCOMPARE(sidebar.width(), wide);
+        QCOMPARE(widths.count, 2);
+        QVERIFY(!wordmark->isHidden());
         QVERIFY(logo->isHidden());
     }
 
@@ -525,7 +546,7 @@ private slots:
     void showsTheWordmarkAndTheLogoWhenCollapsed() {
         SidebarWidget sidebar;
         sidebar.setUserId(1);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         auto* logo = sidebar.findChild<QLabel*>("sidebarLogo");
         auto* wordmark = sidebar.findChild<QLabel*>("sidebarWordmark");
         QVERIFY(!logo->pixmap().isNull());
@@ -534,10 +555,10 @@ private slots:
         QVERIFY(!wordmark->isHidden());
         QVERIFY(logo->isHidden());
 
-        sidebar.setCollapsed(true, false);
+        sidebar.setCollapsed(true);
         QVERIFY(wordmark->isHidden());
         QVERIFY(!logo->isHidden());
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         QVERIFY(!wordmark->isHidden());
         QVERIFY(logo->isHidden());
     }
@@ -547,7 +568,7 @@ private slots:
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.show();
         QCoreApplication::processEvents();
         auto* wordmark = sidebar.findChild<QLabel*>("sidebarWordmark");
@@ -584,7 +605,7 @@ private slots:
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.show();
         QCoreApplication::processEvents();
         auto* wordmark = sidebar.findChild<QLabel*>("sidebarWordmark");
@@ -610,16 +631,16 @@ private slots:
     void betaTagBesideTheWordmark() {
         SidebarWidget sidebar;
         sidebar.setUserId(1);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         auto* beta = sidebar.findChild<QLabel*>("sidebarBeta");
         QVERIFY(beta);
         QCOMPARE(beta->text(), QString("Beta"));
         QVERIFY(beta->toolTip().contains(APP_VERSION));
         QCOMPARE(!beta->isHidden(), SidebarWidget::isBeta(APP_VERSION_MAJOR));
 
-        sidebar.setCollapsed(true, false);
+        sidebar.setCollapsed(true);
         QVERIFY(beta->isHidden());
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         QCOMPARE(!beta->isHidden(), SidebarWidget::isBeta(APP_VERSION_MAJOR));
     }
 
@@ -631,7 +652,7 @@ private slots:
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.show();
         QCoreApplication::processEvents();
         auto* wordmark = sidebar.findChild<QLabel*>("sidebarWordmark");
@@ -670,7 +691,7 @@ private slots:
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.show();
         QCoreApplication::processEvents();
         QAbstractButton* dashboard = nullptr;
@@ -678,7 +699,7 @@ private slots:
             if (button->text() == "Dashboard") dashboard = button;
         QVERIFY(dashboard);
         const int wideY = dashboard->y();
-        sidebar.setCollapsed(true, false);
+        sidebar.setCollapsed(true);
         QCoreApplication::processEvents();
         QCOMPARE(dashboard->y(), wideY);
     }
@@ -689,7 +710,7 @@ private slots:
         SidebarWidget sidebar;
         sidebar.setUserId(1);
         sidebar.setAttribute(Qt::WA_DontShowOnScreen);
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         sidebar.show();
         QCoreApplication::processEvents();
         const QImage image = sidebar.grab().toImage();
@@ -723,7 +744,7 @@ private slots:
         }
         SidebarWidget sidebar;
         QVERIFY(sidebar.isCollapsed());
-        sidebar.setCollapsed(false, false);
+        sidebar.setCollapsed(false);
         QCOMPARE(Settings::instance().isSidebarCollapsed(), false);
     }
 };
