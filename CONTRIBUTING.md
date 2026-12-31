@@ -270,6 +270,9 @@ self-hosted runner with four build images:
     using Fedora's Qt, and check that it installs, starts and uninstalls;
   - do the same with a DEB for that Debian release ([scripts/package-deb.sh](scripts/package-deb.sh)),
     using Debian's Qt;
+  - make the example database `liora-example.db` from the screenshots' demo data (`exampleDatabase` in
+    [tests/test_rendering.cpp](tests/test_rendering.cpp)). Keep its name: the README links to the
+    latest release's file by name;
   - package Windows as a zip ([scripts/package-windows.sh](scripts/package-windows.sh)) and check
     that it starts with only its own files;
   - build the installer ([installer/liora.nsi](installer/liora.nsi), NSIS), and check that it installs,

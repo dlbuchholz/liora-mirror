@@ -182,14 +182,25 @@ jobs:
             exit 1
           fi
 
-      # Kept for a day only: the release has it
-      - name: Hand the RPM to the release job
+      # The demo data as a database for trying Liora (tests/test_rendering.cpp). Its name stays the
+      # same in every release: the README links to the newest one's by name.
+      - name: Make the example database
+        if: needs.plan.outputs.publish == 'true'
+        run: |
+          LIORA_EXAMPLE_DB="$GITHUB_WORKSPACE/dist/liora-example.db" QT_QPA_PLATFORM=offscreen \
+            build/tests/test_rendering exampleDatabase
+          test -s dist/liora-example.db
+
+      # Kept for a day only: the release has them
+      - name: Hand the RPM and the example database to the release job
         if: needs.plan.outputs.publish == 'true'
         uses: https://code.forgejo.org/actions/upload-artifact@v3
         with:
           name: fedora-release
           retention-days: 1
-          path: dist/${{ steps.package.outputs.name }}.rpm
+          path: |
+            dist/${{ steps.package.outputs.name }}.rpm
+            dist/liora-example.db
 
   # The tests once more, built with AddressSanitizer and UndefinedBehaviorSanitizer
   # (LIORA_SANITIZERS): memory errors and undefined behaviour that a normal run passes by luck stop
@@ -662,7 +673,7 @@ jobs:
           name: linux-release
           path: dist
 
-      - name: Get the RPM
+      - name: Get the RPM and the example database
         uses: https://code.forgejo.org/actions/download-artifact@v3
         with:
           name: fedora-release
@@ -686,7 +697,8 @@ jobs:
                  dist/${{ needs.windows.outputs.package }}-setup.exe
                  dist/${{ needs.appimage.outputs.package }}.AppImage
                  dist/${{ needs.linux.outputs.package }}.rpm
-                 dist/${{ needs.debian.outputs.package }}.deb)
+                 dist/${{ needs.debian.outputs.package }}.deb
+                 dist/liora-example.db)
           if [[ -n $WINDOWS7 && -f dist/$WINDOWS7.zip && -f dist/$WINDOWS7-setup.exe ]]; then
             files+=("dist/$WINDOWS7.zip" "dist/$WINDOWS7-setup.exe")
           else

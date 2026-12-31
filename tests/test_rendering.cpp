@@ -19,6 +19,7 @@
 #include <QAbstractSpinBox>
 #include <QSpinBox>
 #include <QLineEdit>
+#include <QSqlError>
 #include <QSqlQuery>
 #include <QFile>
 #include <QTemporaryDir>
@@ -320,6 +321,48 @@ private slots:
         place(shots["transactions-light"], QRect((canvas.width() - width) / 2, canvas.height() - height - 40, width, height));
         painter.end();
         QVERIFY(collage.save(out + "/collage.webp", "webp", 100));
+    }
+
+    // The example database each release has, for trying Liora (the README links to the newest
+    // release's): the demo data in a file of its own, its six months ending today. Made and opened
+    // here on every run; the release build keeps it with
+    //   LIORA_EXAMPLE_DB=dist/liora-example.db  test_rendering exampleDatabase
+    void exampleDatabase() {
+        db.close();
+        TestFolder folder;
+        const QFileInfo out(qEnvironmentVariable("LIORA_EXAMPLE_DB", folder.filePath("liora-example.db")));
+        db.yankDb();                                 // Without the other tests' user
+        const Demo demo = seedDemo(1);
+        QVERIFY(demo.ok);
+        CategoryDAO categories(demo.user);
+        QVERIFY(categories.setIcon(demo.categoryId("Eating out"), "tools-kitchen-2"));
+        QVERIFY(categories.setIcon(demo.categoryId("Transport"), "bus"));
+        QVERIFY(categories.setIcon(demo.categoryId("Shopping"), "package"));
+        QVERIFY(QDir().mkpath(out.absolutePath()));
+        QVERIFY(!out.exists() || QFile::remove(out.absoluteFilePath()));
+        {
+            QSqlQuery query(DatabaseManager::instance().database());
+            query.prepare("VACUUM INTO :file");      // A compact copy, in one file
+            query.bindValue(":file", out.absoluteFilePath());
+            QVERIFY2(query.exec(), qPrintable(query.lastError().text()));
+        }
+        db.close();
+
+        // It opens with its data, and nobody else's. A copy, so the file stays as made.
+        const QString copy = folder.filePath("copy.db");
+        QVERIFY(QFile::copy(out.absoluteFilePath(), copy));
+        QVERIFY(DatabaseManager::instance().openDatabase(copy));
+        QVERIFY(!MigrationManager(BuiltInMigrations).needsUpdate());
+        {
+            QSqlQuery query(DatabaseManager::instance().database());
+            QVERIFY(query.exec("SELECT name FROM users") && query.next());
+            QCOMPARE(query.value(0).toString(), QString("Kevin Gilbert"));
+            QVERIFY(!query.next());
+            QVERIFY(query.exec("SELECT COUNT(*) FROM transactions") && query.next());
+            QVERIFY(query.value(0).toInt() > 70);    // This month has few on its first days
+        }
+        MainWindow window(demo.user);
+        QVERIFY(!draw(window).isNull());
     }
 
     // The user manual's screenshots (docs/manual): the demo data, in the light theme, a picture of
