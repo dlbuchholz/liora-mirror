@@ -163,7 +163,8 @@ jobs:
         run: |
           rpm_file="dist/${{ steps.package.outputs.name }}.rpm"
           rpm -qpl "$rpm_file"
-          requires=$(rpm -qpR "$rpm_file")
+          # One name a line, also from "(name on Fedora or name on openSUSE)"
+          requires=$(rpm -qpR "$rpm_file" | tr '() ' '\n')
           for plugin in sqldrivers/libqsqlite.so iconengines/libqsvgicon.so imageformats/libqsvg.so; do
             owner=$(rpm -qf --qf '%{NAME}' "/usr/lib64/qt6/plugins/$plugin")
             if ! grep -qxF "$owner" <<< "$requires"; then

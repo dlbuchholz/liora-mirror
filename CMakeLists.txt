@@ -263,8 +263,9 @@ set(CPACK_STRIP_FILES ON)
 set(CPACK_RPM_PACKAGE_LICENSE GPL-3.0-or-later)
 set(CPACK_RPM_PACKAGE_URL https://codeberg.org/spectre_0/aion)
 set(CPACK_RPM_PACKAGE_DESCRIPTION "A personal finance app for the desktop.")
-# Qt loads these as plugins at runtime, so rpmbuild can't find them. The workflow checks the names.
-set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtbase, qt6-qtsvg")
+# Qt loads these as plugins at runtime, so rpmbuild can't find them. Each by its name on Fedora or on
+# openSUSE. The workflow checks Fedora's names.
+set(CPACK_RPM_PACKAGE_REQUIRES "(qt6-qtbase or qt6-sql-sqlite), (qt6-qtsvg or libQt6Svg6)")
 # These folders belong to other packages
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
     /usr/share/applications /usr/share/icons /usr/share/icons/hicolor

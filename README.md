@@ -74,6 +74,7 @@ As this compatibility relies on third-party patches for Qt, it may be fragile an
 | System | File | How |
 |---|---|---|
 | Fedora 44 (or other RPM-based systems) | `.rpm` | `sudo dnf install ./<file>.rpm` |
+| openSUSE | `.rpm` | `sudo zypper install ./<file>.rpm` (it isn't signed: answer `i` to ignore that) |
 | Debian 13 (or other DEB-based systems) | `.deb` | `sudo apt install ./<file>.deb` |
 | Anything else | `.AppImage` | Make it executable (`chmod +x`) and start it |
 

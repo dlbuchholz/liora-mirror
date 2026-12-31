@@ -96,10 +96,14 @@ file: your system opens its software centre, and you click #ui[Install]. If that
 open a terminal in your #ui[Downloads] folder and type the command below for your file; it asks for
 your password.
 
-/ Fedora, openSUSE and similar (.rpm): #path[sudo dnf install ./liora-\*.rpm]
+/ Fedora and similar (.rpm): #path[sudo dnf install ./liora-\*.rpm]
+/ openSUSE (.rpm): #path[sudo zypper install ./liora-\*.rpm]
 / Ubuntu, Debian, Linux Mint and similar (.deb): #path[sudo apt install ./liora-\*.deb]
 
 #name then appears in your list of programs.
+
+#note[openSUSE warns that the file isn't signed, which means it can't check who made it. If you
+downloaded it from #name's own page, type #key[i] for "ignore" and press #key[Enter].]
 
 The #path[.AppImage] file needs no installing at all: it's the whole program in one file.
 
@@ -129,6 +133,6 @@ choose #ui[Uninstall].
 ]
 
 #v(0.6em)
-On Linux, remove #name with your software centre, or with #path[sudo dnf remove liora] or
-#path[sudo apt remove liora]. Your data stays in your home folder (@data). An AppImage you simply
+On Linux, remove #name with your software centre, or with #path[sudo dnf remove liora] (Fedora),
+#path[sudo zypper remove liora] (openSUSE) or #path[sudo apt remove liora] (Ubuntu, Debian). Your data stays in your home folder (@data). An AppImage you simply
 delete.
