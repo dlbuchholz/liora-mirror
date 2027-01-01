@@ -1,9 +1,9 @@
-<!-- Measured at 546f7af73033f60a87d91c93bd5e0f756b4b9184 by scripts/coverage.sh -->
+<!-- Measured at cd1a5d759fc11bf2d31ae56ea63c56751e3e6603 by scripts/coverage.sh -->
 # Test coverage
 
 ![Coverage](docs/coverage-badge.svg)
 
-**98%** · 14945 / 15318 lines · 54 test suites · 832 test cases · 2026-12-25 · `546f7af`
+**98%** · 14926 / 15299 lines · 54 test suites · 833 test cases · 2027-01-01 · `cd1a5d7`
 
 ## Files
 
@@ -46,7 +46,7 @@
 | [src/widgets/accounttypessettings.cpp](src/widgets/accounttypessettings.cpp) | 99% | 133 / 134 | categorysettings, mainwindow, rendering, settingspage |
 | [src/widgets/budgetcharts.cpp](src/widgets/budgetcharts.cpp) | 99% | 355 / 357 | budgetcharts, reportspage |
 | [src/widgets/budgetpage.cpp](src/widgets/budgetpage.cpp) | 99% | 451 / 456 | budgetpage, mainwindow, rendering |
-| [src/widgets/sidebarwidget.cpp](src/widgets/sidebarwidget.cpp) | 99% | 504 / 507 | mainwindow, rendering, sidebarwidget |
+| [src/widgets/sidebarwidget.cpp](src/widgets/sidebarwidget.cpp) | 99% | 485 / 488 | mainwindow, rendering, sidebarwidget |
 | [src/account.cpp](src/account.cpp) | 100% | 261 / 262 | account, addaccountwidget, applyrulesdialog and 27 more |
 | [src/amountcolor.h](src/amountcolor.h) | 100% | 5 / 5 | budgetpage, dashboardpage, rendering, transactionspage |
 | [src/balance.cpp](src/balance.cpp) | 100% | 84 / 84 | balance, csvimport, databasefailures and 5 more |
@@ -153,7 +153,7 @@
 - **src/widgets/accounttypessettings.cpp** (1 lines): [44](src/widgets/accounttypessettings.cpp#L44)
 - **src/widgets/budgetcharts.cpp** (2 lines): [54](src/widgets/budgetcharts.cpp#L54), [211](src/widgets/budgetcharts.cpp#L211)
 - **src/widgets/budgetpage.cpp** (5 lines): [127–131](src/widgets/budgetpage.cpp#L127-L131)
-- **src/widgets/sidebarwidget.cpp** (3 lines): [382](src/widgets/sidebarwidget.cpp#L382), [652](src/widgets/sidebarwidget.cpp#L652), [679](src/widgets/sidebarwidget.cpp#L679)
+- **src/widgets/sidebarwidget.cpp** (3 lines): [369](src/widgets/sidebarwidget.cpp#L369), [627](src/widgets/sidebarwidget.cpp#L627), [654](src/widgets/sidebarwidget.cpp#L654)
 - **src/account.cpp** (1 lines): [52](src/account.cpp#L52)
 - **src/csvimport.cpp** (1 lines): [498](src/csvimport.cpp#L498)
 - **src/transaction.cpp** (1 lines): [154](src/transaction.cpp#L154)
@@ -818,12 +818,13 @@
 
 </details>
 
-<details><summary><b>test_rendering</b> · 15 test cases · 75 files</summary>
+<details><summary><b>test_rendering</b> · 16 test cases · 75 files</summary>
 
 [tests/test_rendering.cpp](tests/test_rendering.cpp)
 
 - Every page draws in both themes
 - Readme screenshots
+- Example database
 - Manual screenshots
 - Dashboard chart shows months on hover
 - Dialogs draw in both themes
@@ -1126,7 +1127,7 @@
 - Help opens the manual
 - Help and collapse take no row of their own
 - The user menu switches user
-- Collapsing animates to the narrow width and back
+- Collapsing takes one step
 - Budgets follow the chosen sort
 - Shows when there are no budgets
 - Folded sections show a summary and are remembered
